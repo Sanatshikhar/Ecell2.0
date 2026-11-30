@@ -236,6 +236,14 @@
   transition: all 0.2s ease;
 }
 
+.stitch-input.with-icon {
+  padding-left: 2.75rem;
+}
+
+select.stitch-input.with-icon {
+  padding-right: 2.5rem;
+}
+
 .stitch-input:focus {
   background: #ffffff;
   border-color: var(--primary);
