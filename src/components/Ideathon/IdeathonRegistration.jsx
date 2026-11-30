@@ -695,7 +695,7 @@ export default function IdeathonRegistration() {
                       placeholder="e.g. Ada Lovelace"
                       value={formData.fullName}
                       onChange={handleChange}
-                      className={`stitch-input pl-9 ${errors.fullName ? "stitch-input-error" : ""}`}
+                      className={`stitch-input with-icon ${errors.fullName ? "stitch-input-error" : ""}`}
                     />
                   </div>
                   {errors.fullName && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.fullName}</p>}
@@ -720,7 +720,7 @@ export default function IdeathonRegistration() {
                       placeholder="e.g. ada@soa.ac.in"
                       value={formData.email}
                       onChange={handleChange}
-                      className={`stitch-input pl-9 ${errors.email ? "stitch-input-error" : ""}`}
+                      className={`stitch-input with-icon ${errors.email ? "stitch-input-error" : ""}`}
                     />
                   </div>
                   {errors.email && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.email}</p>}
@@ -746,7 +746,7 @@ export default function IdeathonRegistration() {
                         placeholder="98765 43210"
                         value={formData.phone}
                         onChange={handleChange}
-                        className={`stitch-input pl-9 ${errors.phone ? "stitch-input-error" : ""}`}
+                        className={`stitch-input with-icon ${errors.phone ? "stitch-input-error" : ""}`}
                       />
                     </div>
                   </div>
@@ -789,7 +789,7 @@ export default function IdeathonRegistration() {
                       placeholder="e.g. 2141019284"
                       value={formData.studentId}
                       onChange={handleChange}
-                      className={`stitch-input pl-9 uppercase ${errors.studentId ? "stitch-input-error" : ""}`}
+                      className={`stitch-input with-icon uppercase ${errors.studentId ? "stitch-input-error" : ""}`}
                     />
                   </div>
                   {errors.studentId && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.studentId}</p>}
@@ -809,7 +809,7 @@ export default function IdeathonRegistration() {
                       name="branch"
                       value={formData.branch}
                       onChange={handleChange}
-                      className={`stitch-input pl-9 pr-8 appearance-none cursor-pointer ${
+                      className={`stitch-input with-icon appearance-none cursor-pointer ${
                         errors.branch ? "stitch-input-error" : ""
                       }`}
                     >
@@ -959,7 +959,7 @@ export default function IdeathonRegistration() {
                           placeholder="e.g. CyberFunk Crew"
                           value={formData.teamName}
                           onChange={handleChange}
-                          className={`stitch-input pl-9 ${errors.teamName ? "stitch-input-error" : ""}`}
+                          className={`stitch-input with-icon ${errors.teamName ? "stitch-input-error" : ""}`}
                         />
                       </div>
                       {errors.teamName && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.teamName}</p>}
@@ -1265,7 +1265,7 @@ export default function IdeathonRegistration() {
                       placeholder="https://github.com/username"
                       value={formData.githubUrl}
                       onChange={handleChange}
-                      className={`stitch-input pl-9 ${errors.githubUrl ? "stitch-input-error" : ""}`}
+                      className={`stitch-input with-icon ${errors.githubUrl ? "stitch-input-error" : ""}`}
                     />
                   </div>
                   {errors.githubUrl && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.githubUrl}</p>}
@@ -1287,7 +1287,7 @@ export default function IdeathonRegistration() {
                       placeholder="https://linkedin.com/in/username"
                       value={formData.linkedinUrl}
                       onChange={handleChange}
-                      className={`stitch-input pl-9 ${errors.linkedinUrl ? "stitch-input-error" : ""}`}
+                      className={`stitch-input with-icon ${errors.linkedinUrl ? "stitch-input-error" : ""}`}
                     />
                   </div>
                   {errors.linkedinUrl && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.linkedinUrl}</p>}
