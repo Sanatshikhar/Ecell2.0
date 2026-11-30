@@ -33,18 +33,82 @@ const YEAR_OPTIONS = [
   "Postgraduate / Masters"
 ];
 
-const DOMAIN_OPTIONS = [
-  "Artificial Intelligence & Machine Learning",
-  "Healthcare & Biotechnology",
-  "FinTech, Web3 & Digital Economy",
-  "Sustainability, Clean Energy & AgriTech",
-  "EdTech & Learning Tools",
-  "Smart Cities, Mobility & IoT",
-  "Cybersecurity & Cloud",
-  "Open Innovation / Social Impact"
+const TRACK_CARDS = [
+  {
+    id: "ai-ml",
+    title: "AI & Machine Learning",
+    desc: "Models, Vision & Autonomous Agents",
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+        <rect height="16" rx="2" width="16" x="4" y="4"></rect>
+        <rect height="6" width="6" x="9" y="9"></rect>
+        <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
+      </svg>
+    )
+  },
+  {
+    id: "fintech-web3",
+    title: "FinTech & Web3",
+    desc: "Payments, DeFi & Decentralized Systems",
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+        <rect height="14" rx="2" width="20" x="2" y="5"></rect>
+        <line x1="2" x2="22" y1="10" y2="10"></line>
+      </svg>
+    )
+  },
+  {
+    id: "healthcare",
+    title: "Digital Healthcare",
+    desc: "Smart Diagnostics & Clinical Care",
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+        <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+      </svg>
+    )
+  },
+  {
+    id: "edtech",
+    title: "Education Tech",
+    desc: "Personalized Learning & Systems",
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"></path>
+        <path d="M6 6h10M6 10h10"></path>
+      </svg>
+    )
+  },
+  {
+    id: "sustainability",
+    title: "Climate & Eco",
+    desc: "Clean Tech & Renewable Grid Systems",
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+        <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path>
+        <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path>
+      </svg>
+    )
+  },
+  {
+    id: "open-innovation",
+    title: "Open Innovation",
+    desc: "Cross-Disciplinary & High Social Impact",
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="2" x2="22" y1="12" y2="12"></line>
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10z"></path>
+      </svg>
+    )
+  }
+];
+
+const SUGGESTED_TECHS = [
+  "Python", "React", "Node.js", "Solidity", "PyTorch", "Flutter", "FastAPI", "Docker", "TailwindCSS", "Next.js"
 ];
 
 export default function IdeathonRegistration() {
+  const [activeTab, setActiveTab] = useState("overview"); // "overview" | "registration" | "tracks" | "schedule"
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionSuccess, setSubmissionSuccess] = useState(false);
@@ -59,7 +123,7 @@ export default function IdeathonRegistration() {
     college: "ITER, Siksha 'O' Anusandhan",
     studentId: "",
     branch: "",
-    yearOfStudy: "",
+    yearOfStudy: "3rd Year",
 
     // Step 2: Team
     participationType: "team", // "team" | "individual"
@@ -72,8 +136,8 @@ export default function IdeathonRegistration() {
     ideaTitle: "",
     problemStatement: "",
     proposedSolution: "",
-    domain: "",
-    technologies: "",
+    domain: "Climate & Eco",
+    technologies: "Python, React",
 
     // Step 4: Experience
     githubUrl: "",
@@ -81,7 +145,7 @@ export default function IdeathonRegistration() {
     priorExperience: "",
 
     // Step 5: Confirm
-    agreeTerms: false,
+    agreeTerms: true,
     receiveUpdates: true
   });
 
@@ -89,7 +153,7 @@ export default function IdeathonRegistration() {
 
   useEffect(() => {
     const originalTitle = document.title;
-    document.title = "Ideathon 2026 Registration | E-Cell SOA";
+    document.title = "IDEATHON 2026 | Innovation & Entrepreneurship Cell";
     window.scrollTo({ top: 0, behavior: "smooth" });
     return () => {
       document.title = originalTitle;
@@ -121,7 +185,7 @@ export default function IdeathonRegistration() {
   };
 
   const addTeammate = () => {
-    if (formData.teammates.length >= 4) return;
+    if (formData.teammates.length >= 3) return; // Lead + 3 = max 4
     setFormData((prev) => ({
       ...prev,
       teammates: [...prev.teammates, { name: "", email: "" }]
@@ -133,6 +197,19 @@ export default function IdeathonRegistration() {
       const updated = prev.teammates.filter((_, i) => i !== index);
       return { ...prev, teammates: updated };
     });
+  };
+
+  const toggleTechnology = (tech) => {
+    const currentList = formData.technologies
+      ? formData.technologies.split(",").map((s) => s.trim()).filter(Boolean)
+      : [];
+    let updated;
+    if (currentList.includes(tech)) {
+      updated = currentList.filter((t) => t !== tech);
+    } else {
+      updated = [...currentList, tech];
+    }
+    setFormData((prev) => ({ ...prev, technologies: updated.join(", ") }));
   };
 
   const validateStep = (step) => {
@@ -152,40 +229,39 @@ export default function IdeathonRegistration() {
       }
       if (!formData.college.trim()) errs.college = "College/university name is required.";
       if (!formData.studentId.trim()) errs.studentId = "Registration / Student ID is required.";
-      if (!formData.branch) errs.branch = "Please select your branch or department.";
+      if (!formData.branch) errs.branch = "Please select your department/branch.";
       if (!formData.yearOfStudy) errs.yearOfStudy = "Please select your year of study.";
     }
 
     if (step === 2) {
       if (formData.participationType === "team") {
-        if (!formData.teamName.trim()) errs.teamName = "Team name is required for team participation.";
+        if (!formData.teamName.trim()) errs.teamName = "Team name is required for squad participation.";
         formData.teammates.forEach((tm, idx) => {
           if (tm.name.trim() && !tm.email.trim()) {
-            errs[`teammate_${idx}_email`] = `Teammate ${idx + 1} email is required.`;
+            errs[`teammate_${idx}_email`] = `Teammate #${idx + 1} email is required.`;
           } else if (tm.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(tm.email.trim())) {
-            errs[`teammate_${idx}_email`] = `Teammate ${idx + 1} email is invalid.`;
+            errs[`teammate_${idx}_email`] = `Teammate #${idx + 1} email is invalid.`;
           }
         });
       }
     }
 
     if (step === 3) {
-      if (!formData.ideaTitle.trim()) errs.ideaTitle = "Idea title is required.";
+      if (!formData.ideaTitle.trim()) errs.ideaTitle = "Project title is required.";
       if (!formData.problemStatement.trim()) {
-        errs.problemStatement = "Please summarize the problem statement.";
-      } else if (formData.problemStatement.trim().length < 20) {
-        errs.problemStatement = "Problem statement should be at least 20 characters.";
+        errs.problemStatement = "Please summarize the core problem statement.";
+      } else if (formData.problemStatement.trim().length < 15) {
+        errs.problemStatement = "Problem statement should be at least 15 characters.";
       }
       if (!formData.proposedSolution.trim()) {
         errs.proposedSolution = "Please describe your proposed solution.";
-      } else if (formData.proposedSolution.trim().length < 20) {
-        errs.proposedSolution = "Proposed solution should be at least 20 characters.";
+      } else if (formData.proposedSolution.trim().length < 15) {
+        errs.proposedSolution = "Proposed solution should be at least 15 characters.";
       }
-      if (!formData.domain) errs.domain = "Please select a challenge domain.";
+      if (!formData.domain) errs.domain = "Please select a hackathon track.";
     }
 
     if (step === 4) {
-      // Optional fields, but validate URLs if provided
       if (formData.githubUrl.trim() && !/^https?:\/\//i.test(formData.githubUrl.trim())) {
         errs.githubUrl = "Please include http:// or https:// in the GitHub link.";
       }
@@ -196,7 +272,7 @@ export default function IdeathonRegistration() {
 
     if (step === 5) {
       if (!formData.agreeTerms) {
-        errs.agreeTerms = "You must confirm that your submission is accurate and original.";
+        errs.agreeTerms = "You must confirm that your team submission is authentic and original.";
       }
     }
 
@@ -207,19 +283,13 @@ export default function IdeathonRegistration() {
   const goToNextStep = () => {
     if (validateStep(currentStep)) {
       setCurrentStep((prev) => Math.min(prev + 1, 5));
-      const formCard = document.getElementById("registration-card");
-      if (formCard) {
-        formCard.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
   const goToPrevStep = () => {
     setCurrentStep((prev) => Math.max(prev - 1, 1));
-    const formCard = document.getElementById("registration-card");
-    if (formCard) {
-      formCard.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleSubmit = async (e) => {
@@ -259,8 +329,7 @@ export default function IdeathonRegistration() {
       try {
         await pb.collection(COLLECTION_NAME).create(submissionPayload);
       } catch (pbErr) {
-        console.warn("PocketBase collection create fallback:", pbErr);
-        // Fallback: try default "registrations" collection with mapped fields if exists
+        console.warn("PocketBase primary collection create error, attempting fallback:", pbErr);
         try {
           const fallbackData = {
             name: formData.fullName.trim(),
@@ -273,838 +342,1423 @@ export default function IdeathonRegistration() {
           };
           await pb.collection("registrations").create(fallbackData);
         } catch (innerErr) {
-          console.warn("Fallback registrations collection also failed:", innerErr);
+          console.warn("Fallback collection also not reachable:", innerErr);
         }
       }
 
-      // Always save to localStorage as backup
+      // Local storage backup
       const localBackups = JSON.parse(localStorage.getItem("ecell_ideathon_registrations") || "[]");
       localBackups.push(submissionPayload);
       localStorage.setItem("ecell_ideathon_registrations", JSON.stringify(localBackups));
 
       setReferenceId(generatedRef);
       setSubmissionSuccess(true);
-      const formCard = document.getElementById("registration-card");
-      if (formCard) {
-        formCard.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       console.error("Submission failed:", err);
-      setErrorMessage("Something went wrong while submitting. Please try again or reach out to the team.");
+      setErrorMessage("Something went wrong while submitting. Please try again or reach out to the E-Cell team.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const resetForm = () => {
-    setFormData({
-      fullName: "",
-      email: "",
-      phone: "",
-      college: "ITER, Siksha 'O' Anusandhan",
-      studentId: "",
-      branch: "",
-      yearOfStudy: "",
-      participationType: "team",
-      teamName: "",
-      teammates: [{ name: "", email: "" }],
-      ideaTitle: "",
-      problemStatement: "",
-      proposedSolution: "",
-      domain: "",
-      technologies: "",
-      githubUrl: "",
-      linkedinUrl: "",
-      priorExperience: "",
-      agreeTerms: false,
-      receiveUpdates: true
-    });
-    setErrors({});
-    setCurrentStep(1);
-    setSubmissionSuccess(false);
-    setReferenceId("");
+  const startRegistrationFromOverview = () => {
+    setActiveTab("registration");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   return (
-    <div className="ideathon-page">
-      {/* Sticky Header */}
-      <header className="ideathon-header">
-        <div className="ideathon-shell">
-          <div className="ideathon-header-inner">
-            <Link to="/" className="ideathon-brand">
-              <span className="ideathon-brand-mark" aria-hidden="true">
-                <img
-                  src={process.env.PUBLIC_URL + "/ecell-logo.jpg"}
-                  alt="E-Cell SOA Logo"
-                  onError={(e) => {
-                    e.target.onerror = null;
-                    e.target.src = "/ecell-logo.jpg";
-                  }}
-                />
+    <div className="ideathon-stitch-root">
+      {/* Ambient Floating Bokeh and Mesh Background */}
+      <div className="ambient-decorations">
+        <div className="absolute -top-32 -left-28 w-96 h-96 rounded-full bg-gradient-to-tr from-[#6d28d9]/15 via-[#8b5cf6]/20 to-transparent blur-[85px] anim-glow" />
+        <div className="absolute top-[35%] -right-28 w-[400px] h-[400px] rounded-full bg-gradient-to-bl from-[#a855f7]/15 via-[#d9c8f3]/35 to-transparent blur-[90px] anim-glow" style={{ animationDelay: "-3s" }} />
+        <div className="absolute top-[70%] -left-20 w-80 h-80 rounded-full bg-gradient-to-br from-[#6d28d9]/10 via-[#c4b5fd]/25 to-transparent blur-[80px] anim-glow" style={{ animationDelay: "-5s" }} />
+        
+        {/* Soft 3D-like Lavender Bokeh Spheres */}
+        <div className="bokeh-sphere-1 anim-float-1" />
+        <div className="bokeh-sphere-2 anim-float-2" />
+        <div className="bokeh-sphere-3 anim-float-3" />
+
+        {/* Micro Sparkles */}
+        <div className="absolute top-44 left-8 text-purple-600/40 anim-twinkle">
+          <svg fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+            <path d="M12 0L14.4 9.6L24 12L14.4 14.4L12 24L9.6 14.4L0 12L9.6 9.6L12 0Z" />
+          </svg>
+        </div>
+        <div className="absolute top-[60%] right-8 text-[#8b5cf6]/50 anim-twinkle" style={{ animationDelay: "-2s" }}>
+          <svg fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
+            <path d="M12 0L14.4 9.6L24 12L14.4 14.4L12 24L9.6 14.4L0 12L9.6 9.6L12 0Z" />
+          </svg>
+        </div>
+      </div>
+
+      {/* Top Header */}
+      <header className="stitch-header">
+        <div className="stitch-header-inner">
+          <Link to="/" className="flex items-center gap-3 no-underline">
+            <div className="w-9 h-9 rounded-xl bg-white border border-[#d9c8f3] p-1 flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
+              <img
+                src={process.env.PUBLIC_URL + "/iec-logo.png"}
+                alt="IEC Logo"
+                className="w-full h-full object-contain"
+                onError={(e) => {
+                  e.target.onerror = null;
+                  e.target.src = "/ecell-logo.jpg";
+                }}
+              />
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="font-space text-[15px] leading-tight font-extrabold tracking-tight bg-gradient-to-r from-[#6d28d9] via-[#8b5cf6] to-[#6d28d9] bg-clip-text text-transparent uppercase">
+                IDEATHON
               </span>
-              <div className="ideathon-brand-copy">
-                <strong>E-CELL SOA</strong>
-                <small>INNOVATION & ENTREPRENEURSHIP CELL</small>
-              </div>
+              <span className="text-[10px] text-[#625875] font-medium tracking-tight truncate">
+                Innovation &amp; Entrepreneurship Cell
+              </span>
+            </div>
+          </Link>
+
+          <div className="flex items-center gap-2">
+            <span className="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-[#ede4ff] border border-[#d9c8f3] text-[11px] font-space font-semibold text-[#6d28d9]">
+              ITER • SOA
+            </span>
+            <Link
+              to="/"
+              className="w-8 h-8 rounded-full bg-[#6d28d9] text-white flex items-center justify-center shadow-sm hover:opacity-90 transition-opacity"
+              title="Return to Home"
+            >
+              <span className="material-symbols-outlined text-[17px]">home</span>
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="ideathon-main">
-        {/* Hero Section */}
-        <section className="ideathon-hero" id="about">
-          {/* Decorative Constellation Network SVG */}
-          <svg className="ideathon-network" viewBox="0 0 650 420" fill="none" stroke="#8b5cf6" strokeWidth="1.2" aria-hidden="true">
-            <line x1="80" y1="120" x2="240" y2="70" opacity="0.35" />
-            <line x1="240" y1="70" x2="380" y2="150" opacity="0.4" />
-            <line x1="380" y1="150" x2="520" y2="90" opacity="0.3" />
-            <line x1="240" y1="70" x2="200" y2="240" opacity="0.3" />
-            <line x1="380" y1="150" x2="330" y2="290" opacity="0.4" />
-            <line x1="200" y1="240" x2="330" y2="290" opacity="0.35" />
-            <line x1="330" y1="290" x2="490" y2="260" opacity="0.3" />
-            <line x1="520" y1="90" x2="490" y2="260" opacity="0.3" />
-            <line x1="80" y1="120" x2="140" y2="310" opacity="0.25" />
-            <line x1="140" y1="310" x2="200" y2="240" opacity="0.3" />
-            
-            <circle cx="80" cy="120" r="4" fill="#6d28d9" />
-            <circle cx="240" cy="70" r="6" fill="#8b5cf6" />
-            <circle cx="380" cy="150" r="5" fill="#6d28d9" />
-            <circle cx="520" cy="90" r="4" fill="#a78bfa" />
-            <circle cx="200" cy="240" r="4" fill="#8b5cf6" />
-            <circle cx="330" cy="290" r="7" fill="#6d28d9" />
-            <circle cx="490" cy="260" r="5" fill="#8b5cf6" />
-            <circle cx="140" cy="310" r="4" fill="#a78bfa" />
-          </svg>
-
-          <div className="ideathon-shell ideathon-hero-inner">
-            <span className="ideathon-eyebrow">Participant Registration</span>
-            <h1 className="ideathon-h1">IDEATHON</h1>
-            <p className="ideathon-hero-tagline">Transform Your Ideas Into Impact</p>
-            <p className="ideathon-hero-description">
-              Join visionary student founders, developers, designers, and problem-solvers for an intense ideation challenge.
-              Turn problem statements into real-world solutions, build working prototypes, and pitch to industry mentors.
-            </p>
-
-            <ul className="ideathon-details">
-              <li><span>Event date ·</span> TBD</li>
-              <li><span>Registration deadline ·</span> TBD</li>
-              <li><span>Venue ·</span> To be announced</li>
-            </ul>
-
-            <a href="#registration" className="ideathon-primary-btn">
-              <span>Register Now</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="7" y1="17" x2="17" y2="7" />
-                <polyline points="7 7 17 7 17 17" />
-              </svg>
-            </a>
-          </div>
-        </section>
-
-        {/* Form Section */}
-        <section className="ideathon-form-section" id="registration">
-          <div className="ideathon-shell">
-            <div className="ideathon-section-top">
-              <div>
-                <span className="ideathon-eyebrow">Application Form</span>
-                <h2>Register Your Idea</h2>
+      {/* Main Content Area */}
+      <main className="flex-1 w-full max-w-xl mx-auto pt-20 pb-36 px-4 relative z-10 flex flex-col gap-5">
+        {/* VIEW 1: OVERVIEW & LANDING */}
+        {activeTab === "overview" && (
+          <>
+            {/* Banner Section */}
+            <section className="w-full pt-1">
+              <div className="w-full overflow-hidden rounded-3xl border border-[#d9c8f3]/80 shadow-[0_8px_24px_rgba(109,40,217,0.08)] bg-white/70">
+                <img
+                  src={process.env.PUBLIC_URL + "/banner.png"}
+                  alt="Innovation and Entrepreneurship Cell Ideathon Banner"
+                  className="w-full h-auto object-cover block"
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.src = "/banner.png";
+                  }}
+                />
               </div>
-              <p>Complete all 5 steps to submit your participation</p>
-            </div>
+            </section>
 
-            <div className="ideathon-form-card" id="registration-card">
-              {/* Stepper Header */}
-              <div className="ideathon-progress-wrap">
-                <div className="ideathon-progress" role="tablist" aria-label="Registration Progress">
-                  {[
-                    { num: 1, label: "Personal Info" },
-                    { num: 2, label: "Team Setup" },
-                    { num: 3, label: "Your Idea" },
-                    { num: 4, label: "Experience" },
-                    { num: 5, label: "Review & Confirm" }
-                  ].map((s) => {
-                    const isActive = currentStep === s.num;
-                    const isDone = currentStep > s.num;
-                    return (
-                      <button
-                        key={s.num}
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        className={`ideathon-step-tab ${isActive ? "active" : ""} ${isDone ? "done" : ""}`}
-                        onClick={() => {
-                          if (isDone || (s.num <= currentStep)) {
-                            setCurrentStep(s.num);
-                          }
-                        }}
-                      >
-                        <span className="number">{isDone ? "✓" : s.num}</span>
-                        <span>{s.label}</span>
-                      </button>
-                    );
-                  })}
+            {/* Hero Lockup */}
+            <section className="relative flex flex-col items-center text-center px-2 py-2">
+              <h1 className="font-syne text-[36px] sm:text-[42px] leading-[1.1] uppercase font-extrabold bg-gradient-to-br from-[#281b3c] via-[#5300b7] to-[#8b5cf6] bg-clip-text text-transparent tracking-tight">
+                IDEATHON 2026
+              </h1>
+              <p className="font-space text-[16px] text-[#281b3c] font-bold tracking-tight mt-1.5 max-w-xs">
+                Transform Your Ideas Into Impact
+              </p>
+              <p className="text-[13px] text-[#625875] leading-relaxed mt-1 max-w-sm">
+                Ideate, build, and pitch solutions that matter. A 36-hour sprint for visionary thinkers and creators.
+              </p>
+            </section>
+
+            {/* Quick Info 2x2 Grid */}
+            <section className="w-full">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="stitch-card p-3.5 flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-[#ede4ff] border border-[#d9c8f3]/60 flex items-center justify-center text-[#6d28d9] shrink-0">
+                    <span className="material-symbols-outlined text-[19px]">calendar_today</span>
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-space text-[10px] text-[#625875] uppercase tracking-wider font-semibold">Event Date</span>
+                    <span className="font-syne text-[#281b3c] font-bold text-[13px] truncate">Coming Soon</span>
+                  </div>
+                </div>
+
+                <div className="stitch-card p-3.5 flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-[#ede4ff] border border-[#d9c8f3]/60 flex items-center justify-center text-[#8b5cf6] shrink-0">
+                    <span className="material-symbols-outlined text-[19px]">hourglass_empty</span>
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-space text-[10px] text-[#625875] uppercase tracking-wider font-semibold">Deadline</span>
+                    <span className="font-syne text-[#281b3c] font-bold text-[13px] truncate">Registrations Open</span>
+                  </div>
+                </div>
+
+                <div className="stitch-card p-3.5 flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-[#ede4ff] border border-[#d9c8f3]/60 flex items-center justify-center text-[#6d28d9] shrink-0">
+                    <span className="material-symbols-outlined text-[19px]">location_on</span>
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-space text-[10px] text-[#625875] uppercase tracking-wider font-semibold">Venue</span>
+                    <span className="font-syne text-[#281b3c] font-bold text-[13px] truncate">Campus Auditorium</span>
+                  </div>
+                </div>
+
+                <div className="stitch-card p-3.5 flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-[#ede4ff] border border-[#d9c8f3]/60 flex items-center justify-center text-[#8b5cf6] shrink-0">
+                    <span className="material-symbols-outlined text-[19px]">school</span>
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-space text-[10px] text-[#625875] uppercase tracking-wider font-semibold">Host Campus</span>
+                    <span className="font-syne text-[#281b3c] font-bold text-[13px] truncate">ITER, SOA</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* 5-Step Express Pathway */}
+            <section className="flex flex-col w-full mt-2">
+              <div className="flex items-end justify-between mb-3">
+                <div>
+                  <span className="font-space text-[#6d28d9] uppercase tracking-widest font-bold text-[10px]">
+                    Application Blueprint
+                  </span>
+                  <h3 className="font-syne text-[18px] text-[#281b3c] font-bold tracking-tight">
+                    5-Step Express Pathway
+                  </h3>
                 </div>
               </div>
 
-              {/* Form Content */}
-              <div className="ideathon-form-body">
-                {submissionSuccess ? (
-                  <div className="ideathon-success-screen animate-fade-in">
-                    <div className="ideathon-success-icon">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                    </div>
-                    <span className="ideathon-eyebrow">Submission Received</span>
-                    <h3 className="ideathon-step-heading" style={{ marginTop: "8px" }}>
-                      You're Registered for Ideathon!
-                    </h3>
-                    <p className="ideathon-step-description" style={{ maxWidth: "560px", margin: "0 auto 20px" }}>
-                      Thank you for submitting your application. Your registration has been saved to the E-Cell portal.
-                      Keep your reference ID handy for all event communications and check-ins.
-                    </p>
+              <div className="relative flex flex-col space-y-2.5">
+                <div className="stepper-trail-line" />
 
-                    <div className="ideathon-ref-badge">
-                      Reference ID: <strong>{referenceId}</strong>
+                {[
+                  { step: "01", title: "Personal Information", desc: "Registration ID, Department & Academic Year credentials.", num: 1 },
+                  { step: "02", title: "Team Formation", desc: "Register solo or assemble a squad of up to 4 innovators.", num: 2 },
+                  { step: "03", title: "Your Pitch", desc: "Target domain track, core problem statement & tech solution.", num: 3 },
+                  { step: "04", title: "Credentials & Links", desc: "GitHub profiles, portfolio links & past project highlights.", num: 4 },
+                  { step: "05", title: "Review & Ref ID", desc: "Instant verification & generate your unique Applicant Pass.", num: 5 },
+                ].map((item) => (
+                  <div key={item.step} className="relative z-10 p-3.5 rounded-2xl bg-white/90 backdrop-blur-sm border border-[#d9c8f3] shadow-sm flex items-start gap-3.5">
+                    <div className="w-7 h-7 rounded-full bg-[#6d28d9] text-white flex items-center justify-center font-space text-xs font-bold shrink-0 shadow-md shadow-[#6d28d9]/25">
+                      {item.num}
                     </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-syne text-[13px] text-[#281b3c] font-bold">{item.title}</h4>
+                        <span className="font-space text-[10px] text-[#6d28d9] font-semibold uppercase tracking-wider">
+                          Step {item.step}
+                        </span>
+                      </div>
+                      <p className="text-[12px] text-[#625875] mt-0.5 leading-snug">{item.desc}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
 
-                    <div style={{ display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap" }}>
+            {/* Perks Section */}
+            <section className="flex flex-col w-full mt-2">
+              <div className="mb-3">
+                <span className="font-space text-[#6d28d9] uppercase tracking-widest font-bold text-[10px]">
+                  Why Join The Sprint
+                </span>
+                <h3 className="font-syne text-[18px] text-[#281b3c] font-bold tracking-tight">
+                  Perks That Accelerate You
+                </h3>
+              </div>
+
+              <div className="space-y-3">
+                <div className="stitch-card p-4">
+                  <div className="flex items-start gap-3.5">
+                    <div className="w-10 h-10 rounded-2xl bg-[#ede4ff] border border-[#d9c8f3]/60 flex items-center justify-center text-[#6d28d9] shrink-0">
+                      <span className="material-symbols-outlined text-[22px]">psychology</span>
+                    </div>
+                    <div>
+                      <h4 className="font-syne text-[#281b3c] font-bold text-[14px]">Direct Tech Mentorship</h4>
+                      <p className="text-[12px] text-[#625875] mt-1 leading-relaxed">
+                        1-on-1 office hours with senior engineers, founders, and product designers ready to debug architecture and polish pitches.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="stitch-card p-3.5 flex flex-col justify-between">
+                    <div className="w-9 h-9 rounded-xl bg-[#ede4ff] border border-[#d9c8f3]/60 flex items-center justify-center text-[#6d28d9] mb-2">
+                      <span className="material-symbols-outlined text-[20px]">emoji_events</span>
+                    </div>
+                    <div>
+                      <h5 className="font-syne text-[13px] text-[#281b3c] font-bold">Grand Pool</h5>
+                      <p className="text-[11px] text-[#625875] mt-0.5">Cash bounties &amp; pro dev credits</p>
+                    </div>
+                  </div>
+
+                  <div className="stitch-card p-3.5 flex flex-col justify-between">
+                    <div className="w-9 h-9 rounded-xl bg-[#ede4ff] border border-[#d9c8f3]/60 flex items-center justify-center text-[#8b5cf6] mb-2">
+                      <span className="material-symbols-outlined text-[20px]">rocket_launch</span>
+                    </div>
+                    <div>
+                      <h5 className="font-syne text-[13px] text-[#281b3c] font-bold">Fast-Track</h5>
+                      <p className="text-[11px] text-[#625875] mt-0.5">Direct entry to college incubator</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Motivational Quote Callout */}
+            <div className="p-3.5 rounded-2xl bg-white/80 backdrop-blur-sm border border-[#d9c8f3] flex items-center gap-3 shadow-sm mt-1">
+              <div className="w-9 h-9 rounded-xl bg-[#ede4ff] flex items-center justify-center text-[#6d28d9] shrink-0">
+                <span className="material-symbols-outlined text-[20px]">tips_and_updates</span>
+              </div>
+              <p className="text-[12px] text-[#281b3c] font-medium italic leading-snug">
+                "Code your wildest intuition. You're 36 hours away from launching something extraordinary."
+              </p>
+            </div>
+          </>
+        )}
+
+        {/* VIEW 2: MULTI-STEP REGISTRATION FORM */}
+        {activeTab === "registration" && (
+          <div className="flex flex-col gap-5 w-full">
+            {/* Step Progress Milestone Indicator */}
+            <div className="stitch-card p-3.5 flex items-center justify-between">
+              {[
+                { n: 1, label: "Profile" },
+                { n: 2, label: "Team" },
+                { n: 3, label: "Idea" },
+                { n: 4, label: "Links" },
+                { n: 5, label: "Review" }
+              ].map((s) => (
+                <button
+                  key={s.n}
+                  type="button"
+                  onClick={() => s.n < currentStep && setCurrentStep(s.n)}
+                  className={`flex items-center gap-1.5 transition-all bg-transparent border-none ${
+                    currentStep === s.n
+                      ? "text-[#6d28d9] font-bold"
+                      : currentStep > s.n
+                      ? "text-[#8b5cf6] font-semibold cursor-pointer"
+                      : "text-[#7b7486] font-medium"
+                  }`}
+                >
+                  <span
+                    className={`w-5 h-5 rounded-full text-[10px] font-space flex items-center justify-center font-bold ${
+                      currentStep === s.n
+                        ? "bg-[#6d28d9] text-white shadow-sm"
+                        : currentStep > s.n
+                        ? "bg-[#ede4ff] text-[#6d28d9]"
+                        : "bg-gray-100 text-gray-500"
+                    }`}
+                  >
+                    {currentStep > s.n ? "✓" : s.n}
+                  </span>
+                  <span className="text-[11px] font-space hidden sm:inline">{s.label}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Error Message if any */}
+            {errorMessage && (
+              <div className="p-3.5 rounded-xl bg-[#ffdad6] border border-[#ffb4ab] text-[#ba1a1a] text-xs font-semibold flex items-center gap-2">
+                <span className="material-symbols-outlined text-[18px]">error</span>
+                <span>{errorMessage}</span>
+              </div>
+            )}
+
+            {/* STEP 1: Personal Information */}
+            {currentStep === 1 && (
+              <section className="stitch-card p-5 sm:p-6 flex flex-col gap-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#d9c8f3]/60">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded text-[11px] font-space font-bold bg-[#ede4ff] text-[#6d28d9] border border-[#d9c8f3]">
+                      STEP 01
+                    </span>
+                    <h2 className="text-base sm:text-lg font-syne font-bold text-[#281b3c]">
+                      Personal Information
+                    </h2>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full bg-[#6d28d9]/10 text-[10px] font-space font-bold text-[#6d28d9]">
+                    REQUIRED
+                  </span>
+                </div>
+
+                {/* Full Name */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]" htmlFor="fullName">
+                    Full Name <span className="text-[#6d28d9]">*</span>
+                  </label>
+                  <div className="relative flex items-center">
+                    <span className="material-symbols-outlined absolute left-3 text-[#625875] text-[18px] pointer-events-none">
+                      person
+                    </span>
+                    <input
+                      id="fullName"
+                      name="fullName"
+                      type="text"
+                      placeholder="e.g. Ada Lovelace"
+                      value={formData.fullName}
+                      onChange={handleChange}
+                      className={`stitch-input pl-9 ${errors.fullName ? "stitch-input-error" : ""}`}
+                    />
+                  </div>
+                  {errors.fullName && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.fullName}</p>}
+                </div>
+
+                {/* Email Address */}
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex justify-between items-baseline">
+                    <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]" htmlFor="email">
+                      College Email Address <span className="text-[#6d28d9]">*</span>
+                    </label>
+                    <span className="text-[10px] text-[#625875]">University email preferred</span>
+                  </div>
+                  <div className="relative flex items-center">
+                    <span className="material-symbols-outlined absolute left-3 text-[#625875] text-[18px] pointer-events-none">
+                      mail
+                    </span>
+                    <input
+                      id="email"
+                      name="email"
+                      type="email"
+                      placeholder="e.g. ada@soa.ac.in"
+                      value={formData.email}
+                      onChange={handleChange}
+                      className={`stitch-input pl-9 ${errors.email ? "stitch-input-error" : ""}`}
+                    />
+                  </div>
+                  {errors.email && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.email}</p>}
+                </div>
+
+                {/* Phone Number */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]" htmlFor="phone">
+                    Phone Number <span className="text-[#6d28d9]">*</span>
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <div className="bg-[#ede4ff] border border-[#d9c8f3] rounded-xl px-3 py-2 text-[#281b3c] text-xs font-space font-bold shrink-0">
+                      +91
+                    </div>
+                    <div className="relative flex-1 flex items-center">
+                      <span className="material-symbols-outlined absolute left-3 text-[#625875] text-[18px] pointer-events-none">
+                        call
+                      </span>
+                      <input
+                        id="phone"
+                        name="phone"
+                        type="tel"
+                        placeholder="98765 43210"
+                        value={formData.phone}
+                        onChange={handleChange}
+                        className={`stitch-input pl-9 ${errors.phone ? "stitch-input-error" : ""}`}
+                      />
+                    </div>
+                  </div>
+                  {errors.phone && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.phone}</p>}
+                </div>
+
+                {/* College (Host Locked) */}
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex justify-between items-baseline">
+                    <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]">
+                      College / Institute
+                    </label>
+                    <span className="text-[10px] text-[#6d28d9] font-space font-semibold flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[13px]">lock</span>
+                      Locked to Host Campus
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between bg-[#faf0ff] border border-[#d9c8f3] rounded-xl px-3.5 py-2.5 text-xs text-[#281b3c]">
+                    <div className="flex items-center gap-2 truncate">
+                      <span className="material-symbols-outlined text-[#6d28d9] text-[18px]">school</span>
+                      <span className="font-semibold truncate">ITER, Siksha 'O' Anusandhan</span>
+                    </div>
+                    <span className="material-symbols-outlined text-[#625875] text-[16px]">verified</span>
+                  </div>
+                </div>
+
+                {/* Registration ID */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]" htmlFor="studentId">
+                    Student Registration ID <span className="text-[#6d28d9]">*</span>
+                  </label>
+                  <div className="relative flex items-center">
+                    <span className="material-symbols-outlined absolute left-3 text-[#625875] text-[18px] pointer-events-none">
+                      badge
+                    </span>
+                    <input
+                      id="studentId"
+                      name="studentId"
+                      type="text"
+                      placeholder="e.g. 2141019284"
+                      value={formData.studentId}
+                      onChange={handleChange}
+                      className={`stitch-input pl-9 uppercase ${errors.studentId ? "stitch-input-error" : ""}`}
+                    />
+                  </div>
+                  {errors.studentId && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.studentId}</p>}
+                </div>
+
+                {/* Department / Branch */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]" htmlFor="branch">
+                    Department / Branch <span className="text-[#6d28d9]">*</span>
+                  </label>
+                  <div className="relative flex items-center">
+                    <span className="material-symbols-outlined absolute left-3 text-[#625875] text-[18px] pointer-events-none">
+                      account_tree
+                    </span>
+                    <select
+                      id="branch"
+                      name="branch"
+                      value={formData.branch}
+                      onChange={handleChange}
+                      className={`stitch-input pl-9 pr-8 appearance-none cursor-pointer ${
+                        errors.branch ? "stitch-input-error" : ""
+                      }`}
+                    >
+                      <option value="">Select your academic branch</option>
+                      {BRANCH_OPTIONS.map((b) => (
+                        <option key={b} value={b}>
+                          {b}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="material-symbols-outlined absolute right-3 text-[#625875] text-[18px] pointer-events-none">
+                      expand_more
+                    </span>
+                  </div>
+                  {errors.branch && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.branch}</p>}
+                </div>
+
+                {/* Year of Study */}
+                <div className="flex flex-col gap-2">
+                  <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]">
+                    Year of Study <span className="text-[#6d28d9]">*</span>
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {YEAR_OPTIONS.map((yr) => (
                       <button
+                        key={yr}
                         type="button"
-                        onClick={resetForm}
-                        className="ideathon-secondary-btn"
+                        onClick={() => setFormData((p) => ({ ...p, yearOfStudy: yr }))}
+                        className={`py-2 px-2 rounded-xl text-xs font-space font-semibold transition-all border ${
+                          formData.yearOfStudy === yr
+                            ? "bg-[#6d28d9] text-white border-[#6d28d9] shadow-sm"
+                            : "bg-[#fcfaff] text-[#281b3c] border-[#d9c8f3] hover:bg-[#ede4ff]"
+                        } ${yr.includes("Postgraduate") ? "col-span-2" : ""}`}
                       >
-                        Submit Another Application
+                        {yr}
                       </button>
-                      <Link to="/" className="ideathon-primary-btn">
-                        Return to Home
-                      </Link>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Action buttons */}
+                <div className="flex items-center justify-between pt-3 border-t border-[#d9c8f3]/60 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("overview")}
+                    className="stitch-btn-secondary w-1/3"
+                  >
+                    <span>Overview</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={goToNextStep}
+                    className="stitch-btn-primary w-2/3"
+                  >
+                    <span>Next: Team Formation</span>
+                    <span className="material-symbols-outlined text-[17px]">arrow_forward</span>
+                  </button>
+                </div>
+              </section>
+            )}
+
+            {/* STEP 2: Team Formation */}
+            {currentStep === 2 && (
+              <section className="stitch-card p-5 sm:p-6 flex flex-col gap-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#d9c8f3]/60">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded text-[11px] font-space font-bold bg-[#ede4ff] text-[#6d28d9] border border-[#d9c8f3]">
+                      STEP 02
+                    </span>
+                    <h2 className="text-base sm:text-lg font-syne font-bold text-[#281b3c]">
+                      Team Formation
+                    </h2>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full bg-[#ede4ff] border border-[#d9c8f3] text-[10px] font-space font-semibold text-[#6d28d9]">
+                    1 - 4 MEMBERS
+                  </span>
+                </div>
+
+                {/* Solo vs Squad Selector Cards */}
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setFormData((p) => ({ ...p, participationType: "individual" }))}
+                    className={`p-3.5 rounded-xl border text-left transition-all flex flex-col gap-2 ${
+                      formData.participationType === "individual"
+                        ? "border-2 border-[#6d28d9] bg-[#ede4ff] shadow-sm"
+                        : "border-[#d9c8f3] bg-[#fcfaff] hover:bg-[#ede4ff]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between w-full">
+                      <div className="p-1.5 rounded-lg bg-[#6d28d9] text-white w-fit">
+                        <span className="material-symbols-outlined text-[17px]">person</span>
+                      </div>
+                      {formData.participationType === "individual" && (
+                        <span className="material-symbols-outlined text-[#6d28d9] text-[17px]">check_circle</span>
+                      )}
+                    </div>
+                    <div>
+                      <div className="text-xs font-syne font-bold text-[#281b3c]">Solo Hacker</div>
+                      <div className="text-[10px] text-[#625875]">Compete individually</div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setFormData((p) => ({ ...p, participationType: "team" }))}
+                    className={`p-3.5 rounded-xl border text-left transition-all flex flex-col gap-2 ${
+                      formData.participationType === "team"
+                        ? "border-2 border-[#6d28d9] bg-[#ede4ff] shadow-sm"
+                        : "border-[#d9c8f3] bg-[#fcfaff] hover:bg-[#ede4ff]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between w-full">
+                      <div className="p-1.5 rounded-lg bg-[#6d28d9] text-white w-fit">
+                        <span className="material-symbols-outlined text-[17px]">groups</span>
+                      </div>
+                      {formData.participationType === "team" && (
+                        <span className="material-symbols-outlined text-[#6d28d9] text-[17px]">check_circle</span>
+                      )}
+                    </div>
+                    <div>
+                      <div className="text-xs font-syne font-bold text-[#6d28d9]">Team / Squad</div>
+                      <div className="text-[10px] text-[#625875]">2 to 4 collaborators</div>
+                    </div>
+                  </button>
+                </div>
+
+                {/* Team Form Fields */}
+                {formData.participationType === "team" ? (
+                  <div className="flex flex-col gap-4 mt-1">
+                    {/* Team Name */}
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex justify-between items-baseline">
+                        <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]" htmlFor="teamName">
+                          Team Name <span className="text-[#6d28d9]">*</span>
+                        </label>
+                        <span className="text-[10px] text-[#625875]">Visible on event roster</span>
+                      </div>
+                      <div className="relative flex items-center">
+                        <span className="material-symbols-outlined absolute left-3 text-[#625875] text-[18px] pointer-events-none">
+                          flag
+                        </span>
+                        <input
+                          id="teamName"
+                          name="teamName"
+                          type="text"
+                          placeholder="e.g. CyberFunk Crew"
+                          value={formData.teamName}
+                          onChange={handleChange}
+                          className={`stitch-input pl-9 ${errors.teamName ? "stitch-input-error" : ""}`}
+                        />
+                      </div>
+                      {errors.teamName && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.teamName}</p>}
+                    </div>
+
+                    {/* Teammates List */}
+                    <div className="flex flex-col gap-2.5">
+                      <div className="flex justify-between items-center px-0.5">
+                        <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]">
+                          Teammates ({formData.teammates.length} Added)
+                        </label>
+                        <span className="text-[10px] text-[#625875]">Max 4 total (You + 3)</span>
+                      </div>
+
+                      {formData.teammates.map((mate, idx) => (
+                        <div key={idx} className="p-3.5 rounded-xl border border-[#d9c8f3] bg-[#fcfaff] flex flex-col gap-2.5">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <span className="w-5 h-5 rounded-full bg-[#6d28d9] text-white text-[10px] font-space font-bold flex items-center justify-center">
+                                {idx + 1}
+                              </span>
+                              <span className="text-xs font-syne font-bold text-[#281b3c]">
+                                Teammate #{idx + 1}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => removeTeammate(idx)}
+                              className="w-6 h-6 rounded-md bg-white border border-[#d9c8f3] hover:border-[#ba1a1a] text-[#625875] hover:text-[#ba1a1a] flex items-center justify-center transition-all cursor-pointer"
+                              title="Remove teammate"
+                            >
+                              <span className="material-symbols-outlined text-[15px]">close</span>
+                            </button>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              placeholder="Full Name"
+                              value={mate.name}
+                              onChange={(e) => handleTeammateChange(idx, "name", e.target.value)}
+                              className="w-full bg-white border border-[#d9c8f3] rounded-lg px-3 py-2 text-xs text-[#281b3c] outline-none focus:border-[#6d28d9]"
+                            />
+                            <input
+                              type="email"
+                              placeholder="Email Address"
+                              value={mate.email}
+                              onChange={(e) => handleTeammateChange(idx, "email", e.target.value)}
+                              className={`w-full bg-white border rounded-lg px-3 py-2 text-xs text-[#281b3c] outline-none focus:border-[#6d28d9] ${
+                                errors[`teammate_${idx}_email`] ? "border-[#ba1a1a]" : "border-[#d9c8f3]"
+                              }`}
+                            />
+                          </div>
+                          {errors[`teammate_${idx}_email`] && (
+                            <p className="text-[10px] text-[#ba1a1a]">{errors[`teammate_${idx}_email`]}</p>
+                          )}
+                        </div>
+                      ))}
+
+                      {formData.teammates.length < 3 && (
+                        <button
+                          type="button"
+                          onClick={addTeammate}
+                          className="w-full py-2.5 px-4 rounded-xl bg-white border border-dashed border-[#d9c8f3] hover:border-[#6d28d9] text-[#6d28d9] font-space text-xs font-bold uppercase tracking-wider hover:bg-[#ede4ff] transition-all flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">add</span>
+                          <span>Add Teammate #{formData.teammates.length + 1} (Optional)</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 ) : (
-                  <div>
-                    {/* Step 1: Personal Information */}
-                    {currentStep === 1 && (
-                      <div className="animate-fade-in">
-                        <div className="ideathon-step-kicker">Step 1 of 5</div>
-                        <h3 className="ideathon-step-heading">Personal Information</h3>
-                        <p className="ideathon-step-description">
-                          Enter your contact information and academic details. We'll use this to coordinate your participation.
-                        </p>
+                  <div className="p-4 rounded-xl border border-[#d9c8f3] bg-[#fcfaff] text-center flex flex-col items-center gap-2 mt-1">
+                    <div className="p-2 rounded-full bg-[#ede4ff] text-[#6d28d9]">
+                      <span className="material-symbols-outlined text-[20px]">person</span>
+                    </div>
+                    <h3 className="text-xs font-syne font-bold text-[#281b3c]">Participating Solo</h3>
+                    <p className="text-[11px] text-[#625875] max-w-sm">
+                      You will represent your project independently. You can also recruit or connect with other creators during orientation.
+                    </p>
+                  </div>
+                )}
 
-                        <div className="ideathon-field-grid">
-                          <div className={`ideathon-field ${errors.fullName ? "invalid" : ""}`}>
-                            <label htmlFor="fullName">
-                              Full Name <span className="ideathon-required">*</span>
-                            </label>
-                            <input
-                              type="text"
-                              id="fullName"
-                              name="fullName"
-                              className="ideathon-control"
-                              placeholder="e.g. Priyanshu Mohanty"
-                              value={formData.fullName}
-                              onChange={handleChange}
-                            />
-                            {errors.fullName && <p className="ideathon-error">{errors.fullName}</p>}
+                {/* Step Actions */}
+                <div className="flex items-center justify-between pt-3 border-t border-[#d9c8f3]/60 gap-3">
+                  <button type="button" onClick={goToPrevStep} className="stitch-btn-secondary w-1/3">
+                    <span className="material-symbols-outlined text-[17px]">arrow_back</span>
+                    <span>Back</span>
+                  </button>
+                  <button type="button" onClick={goToNextStep} className="stitch-btn-primary w-2/3">
+                    <span>Next: Project &amp; Track</span>
+                    <span className="material-symbols-outlined text-[17px]">arrow_forward</span>
+                  </button>
+                </div>
+              </section>
+            )}
+
+            {/* STEP 3: Project & Track Details */}
+            {currentStep === 3 && (
+              <section className="stitch-card p-5 sm:p-6 flex flex-col gap-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#d9c8f3]/60">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded text-[11px] font-space font-bold bg-[#ede4ff] text-[#6d28d9] border border-[#d9c8f3]">
+                      STEP 03
+                    </span>
+                    <h2 className="text-base sm:text-lg font-syne font-bold text-[#281b3c]">
+                      Project &amp; Track
+                    </h2>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full bg-[#6d28d9]/10 text-[10px] font-space font-bold text-[#6d28d9]">
+                    THE PITCH
+                  </span>
+                </div>
+
+                {/* Project Title */}
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex justify-between items-baseline">
+                    <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]" htmlFor="ideaTitle">
+                      Project Title <span className="text-[#6d28d9]">*</span>
+                    </label>
+                    <span className="text-[10px] text-[#625875]">Max 70 chars</span>
+                  </div>
+                  <input
+                    id="ideaTitle"
+                    name="ideaTitle"
+                    type="text"
+                    maxLength={70}
+                    placeholder="e.g. AuraFlow - Decentralized Clean Energy Grid"
+                    value={formData.ideaTitle}
+                    onChange={handleChange}
+                    className={`stitch-input ${errors.ideaTitle ? "stitch-input-error" : ""}`}
+                  />
+                  {errors.ideaTitle && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.ideaTitle}</p>}
+                </div>
+
+                {/* Track Selector */}
+                <div className="flex flex-col gap-2">
+                  <div className="flex justify-between items-center">
+                    <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]">
+                      Select Challenge Track <span className="text-[#6d28d9]">*</span>
+                    </label>
+                    <span className="text-[10px] text-[#625875]">1 Primary Track</span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {TRACK_CARDS.map((tr) => (
+                      <button
+                        key={tr.id}
+                        type="button"
+                        onClick={() => setFormData((p) => ({ ...p, domain: tr.title }))}
+                        className={`track-card-btn ${formData.domain === tr.title ? "selected" : ""}`}
+                      >
+                        <div
+                          className={`p-1.5 rounded-lg shrink-0 ${
+                            formData.domain === tr.title ? "bg-[#6d28d9] text-white" : "bg-[#ede4ff] text-[#6d28d9]"
+                          }`}
+                        >
+                          {tr.icon}
+                        </div>
+                        <div className="min-w-0">
+                          <div className={`text-xs font-syne font-bold truncate ${
+                            formData.domain === tr.title ? "text-[#6d28d9]" : "text-[#281b3c]"
+                          }`}>
+                            {tr.title}
                           </div>
+                          <div className="text-[10px] text-[#625875] truncate mt-0.5">{tr.desc}</div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                  {errors.domain && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.domain}</p>}
+                </div>
 
-                          <div className={`ideathon-field ${errors.email ? "invalid" : ""}`}>
-                            <label htmlFor="email">
-                              Email Address <span className="ideathon-required">*</span>
-                            </label>
-                            <input
-                              type="email"
-                              id="email"
-                              name="email"
-                              className="ideathon-control"
-                              placeholder="e.g. priyanshu@example.com"
-                              value={formData.email}
-                              onChange={handleChange}
-                            />
-                            {errors.email && <p className="ideathon-error">{errors.email}</p>}
-                          </div>
+                {/* Problem Statement */}
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex justify-between items-baseline">
+                    <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]" htmlFor="problemStatement">
+                      Problem Statement <span className="text-[#6d28d9]">*</span>
+                    </label>
+                    <span className="text-[10px] text-[#625875]">Who is impacted &amp; what fails currently</span>
+                  </div>
+                  <textarea
+                    id="problemStatement"
+                    name="problemStatement"
+                    rows={3}
+                    placeholder="State the core pain point, affected audience, and gaps in present alternatives..."
+                    value={formData.problemStatement}
+                    onChange={handleChange}
+                    className={`stitch-input leading-relaxed ${errors.problemStatement ? "stitch-input-error" : ""}`}
+                  />
+                  {errors.problemStatement && (
+                    <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.problemStatement}</p>
+                  )}
+                </div>
 
-                          <div className={`ideathon-field ${errors.phone ? "invalid" : ""}`}>
-                            <label htmlFor="phone">
-                              Phone Number <span className="ideathon-required">*</span>
-                            </label>
-                            <input
-                              type="tel"
-                              id="phone"
-                              name="phone"
-                              className="ideathon-control"
-                              placeholder="e.g. 9876543210"
-                              value={formData.phone}
-                              onChange={handleChange}
-                            />
-                            {errors.phone && <p className="ideathon-error">{errors.phone}</p>}
-                          </div>
+                {/* Proposed Solution */}
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex justify-between items-baseline">
+                    <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]" htmlFor="proposedSolution">
+                      Proposed Technical Solution <span className="text-[#6d28d9]">*</span>
+                    </label>
+                    <span className="text-[10px] text-[#625875]">Core mechanism &amp; uniqueness</span>
+                  </div>
+                  <textarea
+                    id="proposedSolution"
+                    name="proposedSolution"
+                    rows={3}
+                    placeholder="Describe how your product/solution works and what sets it apart..."
+                    value={formData.proposedSolution}
+                    onChange={handleChange}
+                    className={`stitch-input leading-relaxed ${errors.proposedSolution ? "stitch-input-error" : ""}`}
+                  />
+                  {errors.proposedSolution && (
+                    <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.proposedSolution}</p>
+                  )}
+                </div>
 
-                          <div className="ideathon-field">
-                            <label htmlFor="college">
-                              College / University <span className="ideathon-required">*</span>
-                            </label>
-                            <input
-                              type="text"
-                              id="college"
-                              name="college"
-                              className="ideathon-control"
-                              value={formData.college}
-                              readOnly
-                              style={{ background: "#f3edff", cursor: "not-allowed", color: "#4a3870" }}
-                            />
-                          </div>
+                {/* Tech Chips */}
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex justify-between items-baseline">
+                    <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]">
+                      Technologies Planned
+                    </label>
+                    <span className="text-[10px] text-[#625875]">Tap to select or type below</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {SUGGESTED_TECHS.map((tech) => {
+                      const selected = (formData.technologies || "").includes(tech);
+                      return (
+                        <button
+                          key={tech}
+                          type="button"
+                          onClick={() => toggleTechnology(tech)}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-space font-semibold transition-all border ${
+                            selected
+                              ? "bg-[#6d28d9] text-white border-[#6d28d9]"
+                              : "bg-[#fcfaff] text-[#281b3c] border-[#d9c8f3] hover:bg-[#ede4ff]"
+                          }`}
+                        >
+                          {tech}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <input
+                    name="technologies"
+                    type="text"
+                    placeholder="Or enter custom stack (e.g. PyTorch, Rust, Solidity)"
+                    value={formData.technologies}
+                    onChange={handleChange}
+                    className="stitch-input text-xs mt-1"
+                  />
+                </div>
 
-                          <div className={`ideathon-field ${errors.studentId ? "invalid" : ""}`}>
-                            <label htmlFor="studentId">
-                              Registration / Student ID <span className="ideathon-required">*</span>
-                            </label>
-                            <input
-                              type="text"
-                              id="studentId"
-                              name="studentId"
-                              className="ideathon-control"
-                              placeholder="e.g. 2241019000"
-                              value={formData.studentId}
-                              onChange={handleChange}
-                            />
-                            {errors.studentId && <p className="ideathon-error">{errors.studentId}</p>}
-                          </div>
+                {/* Step Actions */}
+                <div className="flex items-center justify-between pt-3 border-t border-[#d9c8f3]/60 gap-3">
+                  <button type="button" onClick={goToPrevStep} className="stitch-btn-secondary w-1/3">
+                    <span className="material-symbols-outlined text-[17px]">arrow_back</span>
+                    <span>Back</span>
+                  </button>
+                  <button type="button" onClick={goToNextStep} className="stitch-btn-primary w-2/3">
+                    <span>Next: Links &amp; Profiles</span>
+                    <span className="material-symbols-outlined text-[17px]">arrow_forward</span>
+                  </button>
+                </div>
+              </section>
+            )}
 
-                          <div className={`ideathon-field ${errors.branch ? "invalid" : ""}`}>
-                            <label htmlFor="branch">
-                              Branch / Department <span className="ideathon-required">*</span>
-                            </label>
-                            <select
-                              id="branch"
-                              name="branch"
-                              className="ideathon-control"
-                              value={formData.branch}
-                              onChange={handleChange}
-                            >
-                              <option value="">Select your branch...</option>
-                              {BRANCH_OPTIONS.map((b) => (
-                                <option key={b} value={b}>{b}</option>
-                              ))}
-                            </select>
-                            {errors.branch && <p className="ideathon-error">{errors.branch}</p>}
-                          </div>
+            {/* STEP 4: Experience & Profiles */}
+            {currentStep === 4 && (
+              <section className="stitch-card p-5 sm:p-6 flex flex-col gap-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#d9c8f3]/60">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded text-[11px] font-space font-bold bg-[#ede4ff] text-[#6d28d9] border border-[#d9c8f3]">
+                      STEP 04
+                    </span>
+                    <h2 className="text-base sm:text-lg font-syne font-bold text-[#281b3c]">
+                      Experience &amp; Profiles
+                    </h2>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full bg-[#ede4ff] text-[10px] font-space font-bold text-[#6d28d9]">
+                    OPTIONAL
+                  </span>
+                </div>
 
-                          <div className={`ideathon-field full ${errors.yearOfStudy ? "invalid" : ""}`}>
-                            <label htmlFor="yearOfStudy">
-                              Year of Study <span className="ideathon-required">*</span>
-                            </label>
-                            <select
-                              id="yearOfStudy"
-                              name="yearOfStudy"
-                              className="ideathon-control"
-                              value={formData.yearOfStudy}
-                              onChange={handleChange}
-                            >
-                              <option value="">Select your year...</option>
-                              {YEAR_OPTIONS.map((y) => (
-                                <option key={y} value={y}>{y}</option>
-                              ))}
-                            </select>
-                            {errors.yearOfStudy && <p className="ideathon-error">{errors.yearOfStudy}</p>}
+                <p className="text-xs text-[#625875]">
+                  Help mentors and evaluation panels understand your engineering background. First-time builders are enthusiastically supported!
+                </p>
+
+                {/* GitHub */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]" htmlFor="githubUrl">
+                    GitHub / GitLab URL
+                  </label>
+                  <div className="relative flex items-center">
+                    <span className="material-symbols-outlined absolute left-3 text-[#625875] text-[18px] pointer-events-none">
+                      code
+                    </span>
+                    <input
+                      id="githubUrl"
+                      name="githubUrl"
+                      type="url"
+                      placeholder="https://github.com/username"
+                      value={formData.githubUrl}
+                      onChange={handleChange}
+                      className={`stitch-input pl-9 ${errors.githubUrl ? "stitch-input-error" : ""}`}
+                    />
+                  </div>
+                  {errors.githubUrl && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.githubUrl}</p>}
+                </div>
+
+                {/* LinkedIn */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]" htmlFor="linkedinUrl">
+                    LinkedIn Profile
+                  </label>
+                  <div className="relative flex items-center">
+                    <span className="material-symbols-outlined absolute left-3 text-[#625875] text-[18px] pointer-events-none">
+                      link
+                    </span>
+                    <input
+                      id="linkedinUrl"
+                      name="linkedinUrl"
+                      type="url"
+                      placeholder="https://linkedin.com/in/username"
+                      value={formData.linkedinUrl}
+                      onChange={handleChange}
+                      className={`stitch-input pl-9 ${errors.linkedinUrl ? "stitch-input-error" : ""}`}
+                    />
+                  </div>
+                  {errors.linkedinUrl && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.linkedinUrl}</p>}
+                </div>
+
+                {/* Past Projects */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]" htmlFor="priorExperience">
+                    Past Projects &amp; Hackathon Experience
+                  </label>
+                  <textarea
+                    id="priorExperience"
+                    name="priorExperience"
+                    rows={3}
+                    placeholder="Highlight coursework, past builds, or competitions (new hackers welcome)..."
+                    value={formData.priorExperience}
+                    onChange={handleChange}
+                    className="stitch-input leading-relaxed"
+                  />
+                  <div className="flex items-center gap-1.5 text-[11px] text-[#625875] mt-1">
+                    <span className="material-symbols-outlined text-[15px] text-[#6d28d9]">info</span>
+                    <span>No prior hackathon experience is mandatory.</span>
+                  </div>
+                </div>
+
+                {/* Step Actions */}
+                <div className="flex items-center justify-between pt-3 border-t border-[#d9c8f3]/60 gap-3">
+                  <button type="button" onClick={goToPrevStep} className="stitch-btn-secondary w-1/3">
+                    <span className="material-symbols-outlined text-[17px]">arrow_back</span>
+                    <span>Back</span>
+                  </button>
+                  <button type="button" onClick={goToNextStep} className="stitch-btn-primary w-2/3">
+                    <span>Next: Review &amp; Submit</span>
+                    <span className="material-symbols-outlined text-[17px]">arrow_forward</span>
+                  </button>
+                </div>
+              </section>
+            )}
+
+            {/* STEP 5: Final Verification & Pass Preview */}
+            {currentStep === 5 && !submissionSuccess && (
+              <div className="flex flex-col gap-5">
+                <section className="flex flex-col gap-1">
+                  <div className="inline-flex items-center gap-1.5 self-start px-2.5 py-0.5 rounded-full bg-[#ede4ff] border border-[#d9c8f3] text-[#6d28d9]">
+                    <span className="material-symbols-outlined text-[14px]">check_circle</span>
+                    <span className="text-[10px] font-space font-bold tracking-widest uppercase">STEP 05</span>
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-syne font-bold text-[#281b3c]">
+                    Final Verification
+                  </h2>
+                  <p className="text-xs text-[#625875]">
+                    Review all submitted credentials and project details before generating your official registration pass.
+                  </p>
+                </section>
+
+                {/* Official Pass Preview Ticket */}
+                <div className="stitch-card overflow-hidden shadow-card">
+                  {/* Ticket Header Strip */}
+                  <div className="bg-gradient-to-r from-[#ede4ff] via-[#f7f2ff] to-[#ede4ff] px-4 py-3 border-b border-[#d9c8f3] flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-lg bg-white border border-[#d9c8f3] flex items-center justify-center text-[#6d28d9] shadow-sm">
+                        <span className="material-symbols-outlined text-[18px]">confirmation_number</span>
+                      </div>
+                      <div>
+                        <span className="block text-[9px] font-space font-bold text-[#6d28d9] uppercase tracking-wider">
+                          OFFICIAL PARTICIPANT PASS PREVIEW
+                        </span>
+                        <span className="text-xs sm:text-sm font-syne font-bold text-[#281b3c]">
+                          IDEATHON 2026
+                        </span>
+                      </div>
+                    </div>
+                    <span className="text-[10px] font-space font-bold text-[#6d28d9] bg-white px-2 py-0.5 rounded-full border border-[#d9c8f3] shadow-sm">
+                      ITER • SOA
+                    </span>
+                  </div>
+
+                  {/* Ticket Content */}
+                  <div className="p-4 flex flex-col gap-3.5">
+                    {/* Lead Applicant Box */}
+                    <div className="bg-[#faf7ff] border border-[#e5d8f6] rounded-xl p-3">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-[10px] font-space font-bold uppercase tracking-wider text-[#625875] flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[14px] text-[#6d28d9]">person</span>
+                          Lead Applicant
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setCurrentStep(1)}
+                          className="text-[11px] font-space font-bold text-[#6d28d9] hover:underline bg-transparent border-none cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                      </div>
+                      <div className="flex items-start gap-2.5">
+                        <div className="w-9 h-9 rounded-full bg-[#ede4ff] border border-[#d9c8f3] flex items-center justify-center text-[#6d28d9] font-syne font-bold text-xs shrink-0">
+                          {formData.fullName ? formData.fullName.substring(0, 2).toUpperCase() : "NA"}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-xs sm:text-sm font-syne font-bold text-[#281b3c] truncate">
+                            {formData.fullName || "Participant Name"}
+                          </h3>
+                          <p className="text-[11px] text-[#625875] truncate mt-0.5">
+                            ID: {formData.studentId || "N/A"} • {formData.branch || "Branch"} ({formData.yearOfStudy})
+                          </p>
+                          <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-[#625875] mt-1.5 pt-1.5 border-t border-[#e5d8f6]">
+                            <span className="truncate">{formData.email}</span>
+                            <span>{formData.phone}</span>
                           </div>
                         </div>
                       </div>
-                    )}
+                    </div>
 
-                    {/* Step 2: Team Setup */}
-                    {currentStep === 2 && (
-                      <div className="animate-fade-in">
-                        <div className="ideathon-step-kicker">Step 2 of 5</div>
-                        <h3 className="ideathon-step-heading">Team Formation</h3>
-                        <p className="ideathon-step-description">
-                          You can participate as an individual or form a team with up to 4 members.
-                        </p>
-
-                        <div className="ideathon-field-label">Participation Format</div>
-                        <div className="ideathon-choice-row">
-                          <label className={`ideathon-choice ${formData.participationType === "individual" ? "selected" : ""}`}>
-                            <input
-                              type="radio"
-                              name="participationType"
-                              value="individual"
-                              checked={formData.participationType === "individual"}
-                              onChange={handleChange}
-                            />
-                            <div>
-                              <strong>Individual (Solo)</strong>
-                              <small>Work alone and pitch your unique idea directly.</small>
-                            </div>
-                          </label>
-
-                          <label className={`ideathon-choice ${formData.participationType === "team" ? "selected" : ""}`}>
-                            <input
-                              type="radio"
-                              name="participationType"
-                              value="team"
-                              checked={formData.participationType === "team"}
-                              onChange={handleChange}
-                            />
-                            <div>
-                              <strong>Team Participation</strong>
-                              <small>Form a multidisciplinary team (Leader + up to 3 teammates).</small>
-                            </div>
-                          </label>
-                        </div>
-
-                        {formData.participationType === "team" && (
-                          <div className="ideathon-team-fields animate-fade-in">
-                            <div className={`ideathon-field full ${errors.teamName ? "invalid" : ""}`} style={{ marginBottom: "20px" }}>
-                              <label htmlFor="teamName">
-                                Team Name <span className="ideathon-required">*</span>
-                              </label>
-                              <input
-                                type="text"
-                                id="teamName"
-                                name="teamName"
-                                className="ideathon-control"
-                                placeholder="e.g. InnovateX or ByteBusters"
-                                value={formData.teamName}
-                                onChange={handleChange}
-                              />
-                              {errors.teamName && <p className="ideathon-error">{errors.teamName}</p>}
-                            </div>
-
-                            <div className="ideathon-field-label">Additional Teammates (Optional, Max 3)</div>
-                            <p className="ideathon-hint" style={{ marginTop: "-4px", marginBottom: "14px" }}>
-                              You are automatically registered as the Team Leader. Add your teammates below:
-                            </p>
-
-                            {formData.teammates.map((tm, idx) => (
-                              <div key={idx} className="ideathon-teammate">
-                                <div className="ideathon-teammate-head">
-                                  <span>Teammate #{idx + 1}</span>
-                                  {formData.teammates.length > 1 && (
-                                    <button
-                                      type="button"
-                                      className="ideathon-text-button"
-                                      onClick={() => removeTeammate(idx)}
-                                    >
-                                      Remove
-                                    </button>
-                                  )}
-                                </div>
-                                <div className="ideathon-field-grid">
-                                  <div className="ideathon-field">
-                                    <label>Teammate Name</label>
-                                    <input
-                                      type="text"
-                                      className="ideathon-control"
-                                      placeholder="Full name"
-                                      value={tm.name}
-                                      onChange={(e) => handleTeammateChange(idx, "name", e.target.value)}
-                                    />
-                                  </div>
-                                  <div className={`ideathon-field ${errors[`teammate_${idx}_email`] ? "invalid" : ""}`}>
-                                    <label>Teammate Email</label>
-                                    <input
-                                      type="email"
-                                      className="ideathon-control"
-                                      placeholder="Email address"
-                                      value={tm.email}
-                                      onChange={(e) => handleTeammateChange(idx, "email", e.target.value)}
-                                    />
-                                    {errors[`teammate_${idx}_email`] && (
-                                      <p className="ideathon-error">{errors[`teammate_${idx}_email`]}</p>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-                            ))}
-
-                            {formData.teammates.length < 3 && (
-                              <button
-                                type="button"
-                                className="ideathon-add-button"
-                                onClick={addTeammate}
-                              >
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                  <line x1="12" y1="5" x2="12" y2="19" />
-                                  <line x1="5" y1="12" x2="19" y2="12" />
-                                </svg>
-                                <span>+ Add Another Teammate</span>
-                              </button>
-                            )}
-                          </div>
-                        )}
+                    {/* Team Roster Box */}
+                    <div className="bg-[#faf7ff] border border-[#e5d8f6] rounded-xl p-3">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-[10px] font-space font-bold uppercase tracking-wider text-[#625875] flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[14px] text-[#6d28d9]">groups</span>
+                          {formData.participationType === "team" ? "Team / Squad Roster" : "Participation Mode"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setCurrentStep(2)}
+                          className="text-[11px] font-space font-bold text-[#6d28d9] hover:underline bg-transparent border-none cursor-pointer"
+                        >
+                          Edit
+                        </button>
                       </div>
-                    )}
-
-                    {/* Step 3: Your Idea */}
-                    {currentStep === 3 && (
-                      <div className="animate-fade-in">
-                        <div className="ideathon-step-kicker">Step 3 of 5</div>
-                        <h3 className="ideathon-step-heading">Your Idea & Solution</h3>
-                        <p className="ideathon-step-description">
-                          Tell us about the challenge you're tackling and the innovation you're building.
-                        </p>
-
-                        <div className="ideathon-field-grid">
-                          <div className={`ideathon-field full ${errors.ideaTitle ? "invalid" : ""}`}>
-                            <label htmlFor="ideaTitle">
-                              Idea / Project Title <span className="ideathon-required">*</span>
-                            </label>
-                            <input
-                              type="text"
-                              id="ideaTitle"
-                              name="ideaTitle"
-                              className="ideathon-control"
-                              placeholder="e.g. AgriGuard - AI Crop Disease Prediction"
-                              value={formData.ideaTitle}
-                              onChange={handleChange}
-                            />
-                            {errors.ideaTitle && <p className="ideathon-error">{errors.ideaTitle}</p>}
-                          </div>
-
-                          <div className={`ideathon-field full ${errors.domain ? "invalid" : ""}`}>
-                            <label htmlFor="domain">
-                              Target Track / Domain <span className="ideathon-required">*</span>
-                            </label>
-                            <select
-                              id="domain"
-                              name="domain"
-                              className="ideathon-control"
-                              value={formData.domain}
-                              onChange={handleChange}
-                            >
-                              <option value="">Select a challenge track...</option>
-                              {DOMAIN_OPTIONS.map((d) => (
-                                <option key={d} value={d}>{d}</option>
-                              ))}
-                            </select>
-                            {errors.domain && <p className="ideathon-error">{errors.domain}</p>}
-                          </div>
-
-                          <div className={`ideathon-field full ${errors.problemStatement ? "invalid" : ""}`}>
-                            <label htmlFor="problemStatement">
-                              Problem Statement <span className="ideathon-required">*</span>
-                            </label>
-                            <textarea
-                              id="problemStatement"
-                              name="problemStatement"
-                              className="ideathon-control"
-                              placeholder="What specific problem or pain point does your idea address? Who is affected?"
-                              value={formData.problemStatement}
-                              onChange={handleChange}
-                              rows={4}
-                            />
-                            {errors.problemStatement && <p className="ideathon-error">{errors.problemStatement}</p>}
-                            <p className="ideathon-hint">Briefly describe who faces this problem and why existing solutions are inadequate.</p>
-                          </div>
-
-                          <div className={`ideathon-field full ${errors.proposedSolution ? "invalid" : ""}`}>
-                            <label htmlFor="proposedSolution">
-                              Proposed Solution & Value Proposition <span className="ideathon-required">*</span>
-                            </label>
-                            <textarea
-                              id="proposedSolution"
-                              name="proposedSolution"
-                              className="ideathon-control"
-                              placeholder="Explain your approach, key features, and why your solution is unique or scalable."
-                              value={formData.proposedSolution}
-                              onChange={handleChange}
-                              rows={4}
-                            />
-                            {errors.proposedSolution && <p className="ideathon-error">{errors.proposedSolution}</p>}
-                          </div>
-
-                          <div className="ideathon-field full">
-                            <label htmlFor="technologies">
-                              Technologies / Tools Planned (Optional)
-                            </label>
-                            <input
-                              type="text"
-                              id="technologies"
-                              name="technologies"
-                              className="ideathon-control"
-                              placeholder="e.g. React Native, Python, TensorFlow, Firebase, Arduino, Figma"
-                              value={formData.technologies}
-                              onChange={handleChange}
-                            />
-                            <p className="ideathon-hint">List languages, frameworks, hardware, or AI APIs you intend to explore.</p>
-                          </div>
-                        </div>
+                      <div className="flex items-center justify-between pb-1.5">
+                        <span className="text-xs sm:text-sm font-syne font-bold text-[#281b3c]">
+                          {formData.participationType === "team" ? formData.teamName || "Squad" : "Solo Hacker"}
+                        </span>
+                        <span className="text-[10px] font-space font-bold text-[#6d28d9] bg-[#ede4ff] border border-[#d9c8f3] px-2 py-0.5 rounded-full">
+                          {formData.participationType === "team" ? `${formData.teammates.length + 1} Hackers` : "Single"}
+                        </span>
                       </div>
-                    )}
-
-                    {/* Step 4: Experience */}
-                    {currentStep === 4 && (
-                      <div className="animate-fade-in">
-                        <div className="ideathon-step-kicker">Step 4 of 5</div>
-                        <h3 className="ideathon-step-heading">Experience & Online Profiles</h3>
-                        <p className="ideathon-step-description">
-                          Share your portfolio, code repositories, or background to help mentors understand your skill set.
-                        </p>
-
-                        <div className="ideathon-field-grid">
-                          <div className={`ideathon-field ${errors.githubUrl ? "invalid" : ""}`}>
-                            <label htmlFor="githubUrl">
-                              GitHub Profile / Repository Link
-                            </label>
-                            <input
-                              type="url"
-                              id="githubUrl"
-                              name="githubUrl"
-                              className="ideathon-control"
-                              placeholder="https://github.com/your-username"
-                              value={formData.githubUrl}
-                              onChange={handleChange}
-                            />
-                            {errors.githubUrl && <p className="ideathon-error">{errors.githubUrl}</p>}
-                          </div>
-
-                          <div className={`ideathon-field ${errors.linkedinUrl ? "invalid" : ""}`}>
-                            <label htmlFor="linkedinUrl">
-                              LinkedIn Profile Link
-                            </label>
-                            <input
-                              type="url"
-                              id="linkedinUrl"
-                              name="linkedinUrl"
-                              className="ideathon-control"
-                              placeholder="https://linkedin.com/in/your-profile"
-                              value={formData.linkedinUrl}
-                              onChange={handleChange}
-                            />
-                            {errors.linkedinUrl && <p className="ideathon-error">{errors.linkedinUrl}</p>}
-                          </div>
-
-                          <div className="ideathon-field full">
-                            <label htmlFor="priorExperience">
-                              Relevant Projects or Prior Hackathons (Optional)
-                            </label>
-                            <textarea
-                              id="priorExperience"
-                              name="priorExperience"
-                              className="ideathon-control"
-                              placeholder="Briefly highlight any past projects, awards, campus clubs, or tech stack familiarity."
-                              value={formData.priorExperience}
-                              onChange={handleChange}
-                              rows={4}
-                            />
-                            <p className="ideathon-hint">No past hackathon experience is required! Beginners are warmly welcomed.</p>
-                          </div>
+                      {formData.participationType === "team" && formData.teammates.length > 0 && (
+                        <div className="flex flex-col gap-1.5 pt-1">
+                          {formData.teammates.filter(t => t.name.trim()).map((t, idx) => (
+                            <div key={idx} className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#e5d8f6] text-[11px]">
+                              <span className="font-semibold text-[#281b3c]">{t.name}</span>
+                              <span className="text-[#625875] truncate max-w-[150px]">{t.email}</span>
+                            </div>
+                          ))}
                         </div>
+                      )}
+                    </div>
+
+                    {/* Pitch Summary Box */}
+                    <div className="bg-[#faf7ff] border border-[#e5d8f6] rounded-xl p-3">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-[10px] font-space font-bold uppercase tracking-wider text-[#6d28d9] bg-[#ede4ff] border border-[#d9c8f3] px-2 py-0.5 rounded-full">
+                          Track: {formData.domain}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setCurrentStep(3)}
+                          className="text-[11px] font-space font-bold text-[#6d28d9] hover:underline bg-transparent border-none cursor-pointer"
+                        >
+                          Edit
+                        </button>
                       </div>
-                    )}
-
-                    {/* Step 5: Review & Confirm */}
-                    {currentStep === 5 && (
-                      <div className="animate-fade-in">
-                        <div className="ideathon-step-kicker">Step 5 of 5</div>
-                        <h3 className="ideathon-step-heading">Review & Confirm Application</h3>
-                        <p className="ideathon-step-description">
-                          Please verify your submission details before confirming your registration.
-                        </p>
-
-                        <div className="ideathon-review-grid">
-                          <div className="ideathon-review-block">
-                            <h3>Participant Information</h3>
-                            <div className="ideathon-review-item">
-                              <span>Full Name</span>
-                              <strong>{formData.fullName || "—"}</strong>
-                            </div>
-                            <div className="ideathon-review-item">
-                              <span>Email Address</span>
-                              <strong>{formData.email || "—"}</strong>
-                            </div>
-                            <div className="ideathon-review-item">
-                              <span>Phone Number</span>
-                              <strong>{formData.phone || "—"}</strong>
-                            </div>
-                            <div className="ideathon-review-item">
-                              <span>College / University</span>
-                              <strong>{formData.college || "—"}</strong>
-                            </div>
-                            <div className="ideathon-review-item">
-                              <span>Student ID / Branch</span>
-                              <strong>{formData.studentId} • {formData.branch}</strong>
-                            </div>
-                          </div>
-
-                          <div className="ideathon-review-block">
-                            <h3>Team Setup</h3>
-                            <div className="ideathon-review-item">
-                              <span>Format</span>
-                              <strong>{formData.participationType === "team" ? "Team Participation" : "Solo / Individual"}</strong>
-                            </div>
-                            {formData.participationType === "team" && (
-                              <>
-                                <div className="ideathon-review-item">
-                                  <span>Team Name</span>
-                                  <strong>{formData.teamName || "—"}</strong>
-                                </div>
-                                <div className="ideathon-review-item">
-                                  <span>Teammates</span>
-                                  <strong>
-                                    {formData.teammates.filter(t => t.name.trim()).length > 0
-                                      ? formData.teammates.filter(t => t.name.trim()).map(t => t.name).join(", ")
-                                      : "No extra teammates added"}
-                                  </strong>
-                                </div>
-                              </>
-                            )}
-                          </div>
-
-                          <div className="ideathon-review-block" style={{ gridColumn: "1 / -1" }}>
-                            <h3>Idea Overview</h3>
-                            <div className="ideathon-review-item">
-                              <span>Idea Title</span>
-                              <strong>{formData.ideaTitle || "—"}</strong>
-                            </div>
-                            <div className="ideathon-review-item">
-                              <span>Domain / Track</span>
-                              <strong>{formData.domain || "—"}</strong>
-                            </div>
-                            <div className="ideathon-review-item">
-                              <span>Problem Statement</span>
-                              <p style={{ margin: "3px 0 0", color: "#382850", lineHeight: 1.6 }}>{formData.problemStatement || "—"}</p>
-                            </div>
-                            <div className="ideathon-review-item">
-                              <span>Proposed Solution</span>
-                              <p style={{ margin: "3px 0 0", color: "#382850", lineHeight: 1.6 }}>{formData.proposedSolution || "—"}</p>
-                            </div>
-                            {formData.technologies && (
-                              <div className="ideathon-review-item">
-                                <span>Technologies</span>
-                                <strong>{formData.technologies}</strong>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Confirmation Checkboxes */}
-                        <div className="ideathon-check-list">
-                          <label className="ideathon-check-label">
-                            <input
-                              type="checkbox"
-                              name="agreeTerms"
-                              checked={formData.agreeTerms}
-                              onChange={handleChange}
-                            />
-                            <span>
-                              I confirm that the information provided is accurate and that our project concept is original. <span className="ideathon-required">*</span>
+                      <h4 className="text-xs sm:text-sm font-syne font-bold text-[#281b3c] mt-1">
+                        {formData.ideaTitle || "Project Title"}
+                      </h4>
+                      <p className="text-[11px] text-[#625875] mt-1 line-clamp-2 leading-relaxed">
+                        {formData.problemStatement || "Problem statement summary"}
+                      </p>
+                      {formData.technologies && (
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {formData.technologies.split(",").map((tech, i) => (
+                            <span key={i} className="px-2 py-0.5 rounded bg-white border border-[#d9c8f3] text-[10px] font-space font-semibold text-[#281b3c]">
+                              {tech.trim()}
                             </span>
-                          </label>
-                          {errors.agreeTerms && <p className="ideathon-error" style={{ marginLeft: "28px" }}>{errors.agreeTerms}</p>}
-
-                          <label className="ideathon-check-label">
-                            <input
-                              type="checkbox"
-                              name="receiveUpdates"
-                              checked={formData.receiveUpdates}
-                              onChange={handleChange}
-                            />
-                            <span>
-                              Send me email notifications about mentor sessions, problem statements, and event timelines.
-                            </span>
-                          </label>
+                          ))}
                         </div>
+                      )}
+                    </div>
 
-                        {errorMessage && (
-                          <div className="ideathon-status-banner" style={{ background: "#ffeef3", borderColor: "#f7a8be", color: "#991b1b" }}>
-                            {errorMessage}
-                          </div>
-                        )}
+                    {/* Perforated Separator */}
+                    <div className="relative py-1 flex items-center justify-center">
+                      <div className="w-full border-b border-dashed border-[#d9c8f3]" />
+                    </div>
+
+                    {/* Event Dates & Host Milestone */}
+                    <div className="grid grid-cols-2 gap-2 text-[11px]">
+                      <div>
+                        <span className="font-space font-bold uppercase text-[9px] text-[#625875]">Timeline</span>
+                        <div className="font-syne font-bold text-[#281b3c] mt-0.5">36-Hour Sprint</div>
                       </div>
-                    )}
-
-                    {/* Navigation Buttons */}
-                    <div className="ideathon-form-footer">
-                      <p>All information is kept strictly confidential by E-Cell SOA.</p>
-
-                      <div className="ideathon-actions">
-                        {currentStep > 1 && (
-                          <button
-                            type="button"
-                            onClick={goToPrevStep}
-                            className="ideathon-secondary-btn"
-                            disabled={isSubmitting}
-                          >
-                            ← Back
-                          </button>
-                        )}
-
-                        {currentStep < 5 ? (
-                          <button
-                            type="button"
-                            onClick={goToNextStep}
-                            className="ideathon-primary-btn"
-                          >
-                            <span>Next Step</span>
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                              <line x1="5" y1="12" x2="19" y2="12" />
-                              <polyline points="12 5 19 12 12 19" />
-                            </svg>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={handleSubmit}
-                            disabled={isSubmitting}
-                            className="ideathon-primary-btn"
-                            style={{ minWidth: "160px" }}
-                          >
-                            {isSubmitting ? (
-                              <span>Submitting...</span>
-                            ) : (
-                              <>
-                                <span>Submit Registration</span>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                                  <line x1="7" y1="17" x2="17" y2="7" />
-                                  <polyline points="7 7 17 7 17 17" />
-                                </svg>
-                              </>
-                            )}
-                          </button>
-                        )}
+                      <div className="text-right">
+                        <span className="font-space font-bold uppercase text-[9px] text-[#625875]">Venue</span>
+                        <div className="font-syne font-bold text-[#6d28d9] mt-0.5">ITER, SOA Campus</div>
                       </div>
                     </div>
                   </div>
-                )}
+                </div>
+
+                {/* Terms and Consent Checkboxes */}
+                <div className="flex flex-col gap-2.5">
+                  <label className="flex items-start gap-3 p-3 rounded-xl bg-white border border-[#d9c8f3] shadow-sm cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      name="agreeTerms"
+                      checked={formData.agreeTerms}
+                      onChange={handleChange}
+                      className="mt-0.5 w-4 h-4 text-[#6d28d9] rounded border-[#d9c8f3] focus:ring-[#6d28d9]"
+                    />
+                    <div className="flex flex-col">
+                      <span className="text-xs font-bold text-[#281b3c] leading-tight">
+                        Confirm team integrity &amp; code originality <span className="text-[#6d28d9]">*</span>
+                      </span>
+                      <span className="text-[11px] text-[#625875] mt-0.5 leading-snug">
+                        I declare all provided affiliations, student identities, and project details are authentic under Ideathon bylaws.
+                      </span>
+                    </div>
+                  </label>
+                  {errors.agreeTerms && <p className="text-[11px] text-[#ba1a1a]">{errors.agreeTerms}</p>}
+
+                  <label className="flex items-start gap-3 p-3 rounded-xl bg-white border border-[#d9c8f3] shadow-sm cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      name="receiveUpdates"
+                      checked={formData.receiveUpdates}
+                      onChange={handleChange}
+                      className="mt-0.5 w-4 h-4 text-[#6d28d9] rounded border-[#d9c8f3] focus:ring-[#6d28d9]"
+                    />
+                    <div className="flex flex-col">
+                      <span className="text-xs font-bold text-[#281b3c] leading-tight">
+                        Receive announcements &amp; mentorship alerts (Optional)
+                      </span>
+                      <span className="text-[11px] text-[#625875] mt-0.5 leading-snug">
+                        Receive sprint briefs, Discord invites, and schedule announcements directly to your inbox.
+                      </span>
+                    </div>
+                  </label>
+                </div>
+
+                {/* Submit Action */}
+                <div className="flex items-center justify-between pt-2 gap-3">
+                  <button type="button" onClick={goToPrevStep} className="stitch-btn-secondary w-1/3">
+                    <span className="material-symbols-outlined text-[17px]">arrow_back</span>
+                    <span>Back</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={handleSubmit}
+                    className="stitch-btn-primary w-2/3"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <span className="animate-spin material-symbols-outlined text-[17px]">progress_activity</span>
+                        <span>Locking Pass...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Lock In Registration</span>
+                        <span className="material-symbols-outlined text-[17px]">verified</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
+            )}
+
+            {/* CONFIRMED PASS DIALOG (ON SUCCESS) */}
+            {submissionSuccess && (
+              <div className="stitch-card p-6 flex flex-col items-center text-center shadow-card animate-fadeIn">
+                <div className="w-14 h-14 rounded-full bg-[#ede4ff] border border-[#d9c8f3] flex items-center justify-center text-[#6d28d9] mb-3 shadow-md">
+                  <span className="material-symbols-outlined text-[30px]">check_circle</span>
+                </div>
+                <span className="text-[10px] font-space font-bold text-[#6d28d9] uppercase tracking-widest">
+                  REGISTRATION CONFIRMED
+                </span>
+                <h3 className="text-xl font-syne font-bold text-[#281b3c] mt-1">
+                  Pass Locked In!
+                </h3>
+                <p className="text-xs text-[#625875] mt-1.5 max-w-sm">
+                  Official credentials issued for{" "}
+                  <strong className="text-[#281b3c]">
+                    {formData.participationType === "team" ? formData.teamName : formData.fullName}
+                  </strong>
+                  . A confirmation packet has been logged.
+                </p>
+
+                {/* Pass Badge Identifier */}
+                <div className="w-full my-4 p-3.5 rounded-2xl bg-[#faf7ff] border border-[#e5d8f6] flex flex-col items-center shadow-inner">
+                  <span className="text-[10px] font-space font-bold uppercase tracking-wider text-[#625875]">
+                    Applicant Pass ID
+                  </span>
+                  <span className="text-lg font-space font-extrabold text-[#6d28d9] tracking-wider mt-0.5">
+                    {referenceId}
+                  </span>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2.5 w-full mt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubmissionSuccess(false);
+                      setActiveTab("overview");
+                    }}
+                    className="stitch-btn-secondary flex-1"
+                  >
+                    <span>View Overview</span>
+                  </button>
+                  <Link to="/" className="stitch-btn-primary flex-1 no-underline">
+                    <span>Back to E-Cell Home</span>
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* VIEW 3: TRACKS EXPLORER */}
+        {activeTab === "tracks" && (
+          <div className="flex flex-col gap-4">
+            <div className="mb-1">
+              <span className="font-space text-[#6d28d9] uppercase tracking-widest font-bold text-[10px]">
+                Problem Domains
+              </span>
+              <h2 className="font-syne text-[22px] text-[#281b3c] font-bold tracking-tight">
+                Challenge Tracks
+              </h2>
+              <p className="text-xs text-[#625875] mt-0.5">
+                Pick a track that aligns with your ambition or propose an open interdisciplinary challenge.
+              </p>
             </div>
 
+            <div className="grid grid-cols-1 gap-3">
+              {TRACK_CARDS.map((tr) => (
+                <div key={tr.id} className="stitch-card p-4 flex items-start gap-3.5">
+                  <div className="w-10 h-10 rounded-xl bg-[#ede4ff] border border-[#d9c8f3] text-[#6d28d9] flex items-center justify-center shrink-0">
+                    {tr.icon}
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="font-syne font-bold text-sm text-[#281b3c]">{tr.title}</h3>
+                    <p className="text-xs text-[#625875] mt-0.5">{tr.desc}</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormData((p) => ({ ...p, domain: tr.title }));
+                        setActiveTab("registration");
+                        setCurrentStep(3);
+                      }}
+                      className="text-[11px] font-space font-bold text-[#6d28d9] mt-2 inline-flex items-center gap-1 hover:underline bg-transparent border-none cursor-pointer"
+                    >
+                      <span>Choose this track in registration</span>
+                      <span className="material-symbols-outlined text-[13px]">arrow_forward</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
-        </section>
+        )}
+
+        {/* VIEW 4: SCHEDULE / TIMELINE */}
+        {activeTab === "schedule" && (
+          <div className="flex flex-col gap-4">
+            <div className="mb-1">
+              <span className="font-space text-[#6d28d9] uppercase tracking-widest font-bold text-[10px]">
+                Run of Show
+              </span>
+              <h2 className="font-syne text-[22px] text-[#281b3c] font-bold tracking-tight">
+                Event Schedule
+              </h2>
+              <p className="text-xs text-[#625875] mt-0.5">
+                A 36-hour continuous sprint from problem breakdown to final demo stage.
+              </p>
+            </div>
+
+            <div className="stitch-card p-4 space-y-4">
+              {[
+                { time: "Day 1 • 09:00 AM", title: "Check-in & Opening Keynote", desc: "Badge collection, opening statements & track briefs." },
+                { time: "Day 1 • 11:30 AM", title: "Hacking Begins", desc: "Ideation sprint, git repository setups and mentor assignment." },
+                { time: "Day 1 • 06:00 PM", title: "Mentor Checkpoint #1", desc: "Architecture review and pitch feedback with domain guides." },
+                { time: "Day 2 • 02:00 AM", title: "Midnight Coding & Gaming", desc: "Energy drinks, mini-games, and bug-busting sprints." },
+                { time: "Day 2 • 10:00 AM", title: "Mentor Checkpoint #2", desc: "UI Polish and prototype stabilization." },
+                { time: "Day 2 • 04:00 PM", title: "Final Pitch Stage", desc: "Live 3-minute pitch before the judging panel & awards." }
+              ].map((item, idx) => (
+                <div key={idx} className="flex items-start gap-3 pb-3 border-b border-[#d9c8f3]/50 last:border-none last:pb-0">
+                  <div className="w-2.5 h-2.5 rounded-full bg-[#6d28d9] mt-1 shrink-0" />
+                  <div>
+                    <span className="text-[10px] font-space font-bold text-[#6d28d9] uppercase tracking-wider">
+                      {item.time}
+                    </span>
+                    <h4 className="font-syne font-bold text-xs text-[#281b3c] mt-0.5">{item.title}</h4>
+                    <p className="text-[11px] text-[#625875] mt-0.5">{item.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </main>
 
-      {/* Footer */}
-      <footer className="ideathon-footer">
-        <div className="ideathon-shell">
-          <div className="ideathon-footer-inner">
-            <div className="ideathon-footer-brand">
-              <span className="brand-mark" aria-hidden="true">
-                <img
-                  src={process.env.PUBLIC_URL + "/ecell-logo.jpg"}
-                  alt="E-Cell SOA Logo"
-                  style={{ width: "28px", height: "28px", borderRadius: "50%", objectFit: "cover" }}
-                  onError={(e) => {
-                    e.target.onerror = null;
-                    e.target.src = "/ecell-logo.jpg";
-                  }}
-                />
-              </span>
-              <span>E-CELL SOA • Innovation & Entrepreneurship Cell</span>
-            </div>
-
-            <div className="ideathon-footer-links" style={{ display: "flex", gap: "24px", fontSize: "12px", color: "#625875" }}>
-              <Link to="/privacy">Privacy Policy</Link>
-              <Link to="/terms-conditions">Terms & Conditions</Link>
-              <Link to="/contact">Contact</Link>
-              <Link to="/">Home</Link>
-            </div>
+      {/* STICKY BOTTOM ACTION CTA (When on Overview tab) */}
+      {activeTab === "overview" && (
+        <div className="fixed bottom-20 left-0 w-full px-4 pb-2 z-40 pointer-events-none">
+          <div className="pointer-events-auto max-w-md mx-auto">
+            <button
+              type="button"
+              onClick={startRegistrationFromOverview}
+              className="w-full flex items-center justify-center gap-2 py-3.5 px-5 rounded-2xl bg-[#6d28d9] text-white font-space text-[14px] font-bold tracking-wide uppercase shadow-[0_10px_25px_rgba(109,40,217,0.3)] hover:opacity-95 active:scale-95 transition-all text-center border-none cursor-pointer"
+            >
+              <span>START REGISTRATION</span>
+              <span className="material-symbols-outlined text-[19px]">arrow_forward</span>
+            </button>
           </div>
         </div>
-      </footer>
+      )}
+
+      {/* FIXED 4-TAB BOTTOM NAVIGATION */}
+      <nav className="stitch-bottom-nav">
+        <div className="stitch-bottom-nav-inner">
+          <button
+            type="button"
+            onClick={() => setActiveTab("overview")}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-xl transition-colors border-none bg-transparent cursor-pointer ${
+              activeTab === "overview"
+                ? "text-[#6d28d9] bg-[#ede4ff] font-bold"
+                : "text-[#625875] hover:text-[#6d28d9]"
+            }`}
+          >
+            <span className="material-symbols-outlined text-[20px]">explore</span>
+            <span className="font-space text-[10.5px]">Overview</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("registration")}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-xl transition-colors border-none bg-transparent cursor-pointer ${
+              activeTab === "registration"
+                ? "text-[#6d28d9] bg-[#ede4ff] font-bold"
+                : "text-[#625875] hover:text-[#6d28d9]"
+            }`}
+          >
+            <span className="material-symbols-outlined text-[20px]">how_to_reg</span>
+            <span className="font-space text-[10.5px]">Register</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("tracks")}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-xl transition-colors border-none bg-transparent cursor-pointer ${
+              activeTab === "tracks"
+                ? "text-[#6d28d9] bg-[#ede4ff] font-bold"
+                : "text-[#625875] hover:text-[#6d28d9]"
+            }`}
+          >
+            <span className="material-symbols-outlined text-[20px]">military_tech</span>
+            <span className="font-space text-[10.5px]">Tracks</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("schedule")}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-xl transition-colors border-none bg-transparent cursor-pointer ${
+              activeTab === "schedule"
+                ? "text-[#6d28d9] bg-[#ede4ff] font-bold"
+                : "text-[#625875] hover:text-[#6d28d9]"
+            }`}
+          >
+            <span className="material-symbols-outlined text-[20px]">calendar_month</span>
+            <span className="font-space text-[10.5px]">Schedule</span>
+          </button>
+        </div>
+      </nav>
     </div>
   );
 }
