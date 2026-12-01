@@ -143,10 +143,10 @@ describe("IdeathonRegistration", () => {
     fireEvent.click(screen.getByRole("button", { name: /next: final verification/i }));
 
     expect(
-      await screen.findByText(/you have already registered for ideathon 2026/i)
+      await screen.findByText("You have already registered.")
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /this email address is already registered for ideathon 2026\./i })
+      screen.getByRole("button", { name: /you have already registered with this email address\./i })
     ).toBeInTheDocument();
     expect(screen.queryByText(/official participant pass preview/i)).not.toBeInTheDocument();
   });
@@ -205,13 +205,16 @@ describe("IdeathonRegistration", () => {
     fireEvent.click(screen.getByRole("button", { name: /next: final verification/i }));
 
     expect(
-      await screen.findByRole("button", {
-        name: /this student registration id is already registered for ideathon 2026\./i
+      await screen.findByText("You have already registered.")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: /you have already registered with this student registration id\./i
       })
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", {
-        name: /this phone number is already registered for ideathon 2026\./i
+        name: /you have already registered with this phone number\./i
       })
     ).toBeInTheDocument();
   });
@@ -263,8 +266,11 @@ describe("IdeathonRegistration", () => {
     fireEvent.click(screen.getByRole("button", { name: /lock in registration/i }));
 
     expect(
-      await screen.findByRole("button", {
-        name: /this email address is already registered for ideathon 2026\./i
+      await screen.findByText("You have already registered.")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: /you have already registered with this email address\./i
       })
     ).toBeInTheDocument();
     expect(screen.queryByText(/pass locked in!/i)).not.toBeInTheDocument();

@@ -559,6 +559,8 @@ const normalizePhone = (value) => {
   return digits;
 };
 
+const DUPLICATE_REGISTRATION_MESSAGE = "You have already registered.";
+
 const extractPocketBaseFieldErrors = (err) => {
   const fieldData = err?.data?.data || err?.response?.data || {};
   const mapped = {};
@@ -568,7 +570,7 @@ const extractPocketBaseFieldErrors = (err) => {
       const code = fieldData.email?.code;
       mapped.email =
         code === "validation_not_unique"
-          ? "This email address is already registered for Ideathon 2026."
+          ? "You have already registered with this email address."
           : fieldData.email?.message || "Invalid or duplicate email address.";
     }
     if (fieldData.studentId || fieldData.registration_number) {
@@ -576,14 +578,14 @@ const extractPocketBaseFieldErrors = (err) => {
       const code = target?.code;
       mapped.studentId =
         code === "validation_not_unique"
-          ? "This student registration ID is already registered for Ideathon 2026."
+          ? "You have already registered with this student registration ID."
           : target?.message || "Invalid or duplicate student registration ID.";
     }
     if (fieldData.phone) {
       const code = fieldData.phone?.code;
       mapped.phone =
         code === "validation_not_unique"
-          ? "This phone number is already registered for Ideathon 2026."
+          ? "You have already registered with this phone number."
           : fieldData.phone?.message || "Invalid or duplicate phone number.";
     }
     if (fieldData.classShift) {
@@ -633,18 +635,18 @@ const matchDuplicateRecords = (items, { emailNorm, studentIdNorm, phoneNorm }, i
     if (!record || typeof record !== "object") continue;
 
     if (emailNorm && normalizeEmail(record.email) === emailNorm) {
-      duplicateErrors.email = "This email address is already registered for Ideathon 2026.";
+      duplicateErrors.email = "You have already registered with this email address.";
     }
 
     const recordStudentId = isFallbackRegistrations
       ? record.registration_number
       : record.studentId;
     if (studentIdNorm && normalizeStudentId(recordStudentId) === studentIdNorm) {
-      duplicateErrors.studentId = "This student registration ID is already registered for Ideathon 2026.";
+      duplicateErrors.studentId = "You have already registered with this student registration ID.";
     }
 
     if (phoneNorm && normalizePhone(record.phone) === phoneNorm) {
-      duplicateErrors.phone = "This phone number is already registered for Ideathon 2026.";
+      duplicateErrors.phone = "You have already registered with this phone number.";
     }
   }
 
@@ -940,6 +942,7 @@ export default function IdeathonRegistration() {
   const [revealEpoch, setRevealEpoch] = useState(0);
   const bannerImgRef = useRef(null);
   const mainRef = useRef(null);
+  const errorAlertRef = useRef(null);
   const heroPlayedRef = useRef(false);
   const statsPlayedRef = useRef(false);
 
@@ -1053,6 +1056,12 @@ export default function IdeathonRegistration() {
     return Boolean(validatedSteps[step]) && Object.keys(getStepErrors(step, formData)).length === 0;
   };
 
+  const scrollToErrorAlert = () => {
+    if (errorAlertRef.current) {
+      errorAlertRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
+
   const focusFieldByKey = (errorKey) => {
     const targetId = getErrorTargetId(errorKey);
     const el = document.getElementById(targetId);
@@ -1123,7 +1132,7 @@ export default function IdeathonRegistration() {
           setValidatedSteps((prev) => ({ ...prev, 1: false }));
           setErrorMessage(
             duplicateCheck.error ||
-            "Could not verify registration status with the database. Please try again."
+              "Could not verify registration status with the database. Please try again."
           );
           return;
         }
@@ -1132,14 +1141,8 @@ export default function IdeathonRegistration() {
         if (Object.keys(dupErrors).length > 0) {
           setValidatedSteps((prev) => ({ ...prev, 1: false }));
           setErrors(dupErrors);
-          setErrorMessage(
-            "You have already registered for Ideathon 2026. Duplicate registrations are not allowed."
-          );
-          const firstDupKey =
-            getFieldOrderForStep(1).find((key) => dupErrors[key]) || Object.keys(dupErrors)[0];
-          if (firstDupKey) {
-            requestAnimationFrame(() => focusFieldByKey(firstDupKey));
-          }
+          setErrorMessage(DUPLICATE_REGISTRATION_MESSAGE);
+          requestAnimationFrame(scrollToErrorAlert);
           return;
         }
       } finally {
@@ -1232,7 +1235,7 @@ export default function IdeathonRegistration() {
       if (duplicateCheck.checkFailed) {
         setErrorMessage(
           duplicateCheck.error ||
-          "Could not verify registration status with the database. Please try again."
+            "Could not verify registration status with the database. Please try again."
         );
         return;
       }
@@ -1241,16 +1244,10 @@ export default function IdeathonRegistration() {
       if (Object.keys(dupErrors).length > 0) {
         setValidatedSteps((prev) => ({ ...prev, 1: false }));
         setErrors(dupErrors);
-        setErrorMessage(
-          "You have already registered for Ideathon 2026. Duplicate registrations are not allowed."
-        );
+        setErrorMessage(DUPLICATE_REGISTRATION_MESSAGE);
         setStepDirection("backward");
         setCurrentStep(1);
-        const firstDupKey =
-          getFieldOrderForStep(1).find((key) => dupErrors[key]) || Object.keys(dupErrors)[0];
-        if (firstDupKey) {
-          setTimeout(() => focusFieldByKey(firstDupKey), 80);
-        }
+        setTimeout(scrollToErrorAlert, 80);
         return;
       }
 
@@ -1276,13 +1273,10 @@ export default function IdeathonRegistration() {
       if (step1DupKeys.length > 0) {
         setValidatedSteps((prev) => ({ ...prev, 1: false }));
         setErrors(pbFieldErrors);
-        setErrorMessage(
-          "You have already registered for Ideathon 2026. Duplicate registrations are not allowed."
-        );
+        setErrorMessage(DUPLICATE_REGISTRATION_MESSAGE);
         setStepDirection("backward");
         setCurrentStep(1);
-        const firstKey = step1DupKeys[0];
-        setTimeout(() => focusFieldByKey(firstKey), 80);
+        setTimeout(scrollToErrorAlert, 80);
       } else if (Object.keys(pbFieldErrors).length > 0) {
         setErrors(pbFieldErrors);
         setErrorMessage(Object.values(pbFieldErrors)[0]);
@@ -1295,9 +1289,7 @@ export default function IdeathonRegistration() {
       } else {
         const msg = String(err?.data?.message || err?.message || "").toLowerCase();
         if (msg.includes("unique") || msg.includes("already")) {
-          setErrorMessage(
-            "You have already registered for Ideathon 2026. Duplicate registrations are not allowed."
-          );
+          setErrorMessage(DUPLICATE_REGISTRATION_MESSAGE);
         } else if (Number(err?.status) === 403) {
           setErrorMessage("Registration permission error in database. Please reach out to the E-Cell team.");
         } else {
@@ -1771,19 +1763,39 @@ export default function IdeathonRegistration() {
                 </div>
               )}
 
-              {/* Global API Error Message if any */}
+              {/* Global API / Duplicate Registration Error Message if any */}
               {errorMessage && (
                 <div
+                  ref={errorAlertRef}
                   role="alert"
-                  className="p-3.5 rounded-xl bg-[#ba1a1a]/10 border border-[#ba1a1a]/30 text-[#ba1a1a] text-sm font-semibold flex items-center gap-2"
+                  className="p-4 rounded-xl bg-[#ba1a1a]/10 border border-[#ba1a1a]/30 text-[#ba1a1a] flex flex-col gap-2"
                 >
-                  <AlertCircle className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} />
-                  <span>{errorMessage}</span>
+                  <div className="flex items-center gap-2 text-sm font-bold">
+                    <AlertCircle className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} />
+                    <span>{errorMessage}</span>
+                  </div>
+                  {errorMessage === DUPLICATE_REGISTRATION_MESSAGE && activeErrorEntries.length > 0 && (
+                    <ul className="list-disc pl-5 space-y-1 text-xs font-medium m-0">
+                      {activeErrorEntries.map(([key, msg]) => (
+                        <li key={key}>
+                          <button
+                            type="button"
+                            onClick={() => focusFieldByKey(key)}
+                            className="text-left underline bg-transparent border-none p-0 text-[#ba1a1a] font-medium cursor-pointer"
+                          >
+                            {msg}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               )}
 
               {/* Validation Error Summary at top of current step */}
-              {!submissionSuccess && activeErrorEntries.length > 0 && (
+              {!submissionSuccess &&
+                errorMessage !== DUPLICATE_REGISTRATION_MESSAGE &&
+                activeErrorEntries.length > 0 && (
                 <div
                   role="alert"
                   className="p-4 rounded-xl bg-[#ba1a1a]/10 border border-[#ba1a1a]/30 text-[#ba1a1a] flex flex-col gap-2"
