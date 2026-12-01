@@ -88,6 +88,10 @@ describe("IdeathonRegistration", () => {
 
   test("uses Email Address label without College Email wording and renders 3rd Dec class shift options", async () => {
     renderIdeathon();
+
+    expect(screen.queryByText(/2-step express pathway/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/perks that accelerate you/i)).not.toBeInTheDocument();
+
     openRegistrationTab();
 
     expect(await screen.findByLabelText(/email address/i)).toBeInTheDocument();
@@ -261,8 +265,8 @@ describe("IdeathonRegistration", () => {
     fireEvent.click(screen.getByRole("button", { name: /next: final verification/i }));
 
     expect(await screen.findByText(/official participant pass preview/i)).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByLabelText(/confirm registration authenticity/i));
     fireEvent.click(screen.getByRole("button", { name: /lock in registration/i }));
 
     expect(
@@ -300,11 +304,13 @@ describe("IdeathonRegistration", () => {
 
     expect(await screen.findByText(/official participant pass preview/i)).toBeInTheDocument();
     expect(screen.getByText("1:50 PM to 6:50 PM")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByLabelText(/confirm registration authenticity/i));
     fireEvent.click(screen.getByRole("button", { name: /lock in registration/i }));
 
     expect(await screen.findByText(/pass locked in!/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /view overview/i })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /back to e-cell home/i })).not.toBeInTheDocument();
     expect(getListMock).toHaveBeenCalledTimes(2);
     expect(createMock).toHaveBeenCalledTimes(1);
     expect(createMock.mock.calls[0][0]).toMatchObject({

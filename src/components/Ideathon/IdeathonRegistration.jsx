@@ -22,10 +22,8 @@ import {
   Mail,
   Megaphone,
   Phone,
-  Rocket,
   ShieldCheck,
   Shuffle,
-  Sparkles,
   Ticket,
   Timer,
   Trophy,
@@ -38,66 +36,8 @@ const COLLECTION_NAME = process.env.REACT_APP_IDEATHON_COLLECTION || "ideathon_r
 const DRAFT_STORAGE_KEY = "ecell_ideathon_draft_v1";
 const PENDING_SYNC_STORAGE_KEY = "ecell_ideathon_pending_sync_v1";
 const EASE_OUT_EXPO = [0.22, 1, 0.36, 1];
-const ECELL_GLOW_COLORS = [
-  "#6d28d9",
-  "#8b5cf6",
-  "#d9c8f3",
-  "#8b5cf6",
-  "#6d28d9",
-  "#d9c8f3",
-  "#8b5cf6",
-  "#6d28d9",
-  "#d9c8f3",
-  "#8b5cf6"
-];
 
 const cn = (...classes) => classes.filter(Boolean).join(" ");
-
-/**
- * Hand-ported from Vengeance UI GlowBorderCard (MIT) and adapted to E-Cell's purple palette.
- */
-const GlowBorderCard = React.forwardRef(
-  (
-    {
-      children,
-      className = "",
-      contentClassName = "",
-      animationDuration = 4,
-      gradientColors = ECELL_GLOW_COLORS,
-      paused = false,
-      style,
-      ...props
-    },
-    ref
-  ) => {
-    const colorVars = {};
-    for (let i = 0; i < 10; i += 1) {
-      colorVars[`--glow-color-${i + 1}`] = gradientColors[i % gradientColors.length];
-    }
-
-    return (
-      <div
-        ref={ref}
-        className={cn("vng-glow-card", className)}
-        style={{
-          "--glow-animation-duration": `${animationDuration}s`,
-          ...colorVars,
-          ...style
-        }}
-        {...props}
-      >
-        <div
-          aria-hidden="true"
-          className={cn("vng-glow-layer glow-conic", paused ? "[animation-play-state:paused]" : "")}
-        />
-        <div className={cn("vng-glow-inner", contentClassName)}>
-          {children}
-        </div>
-      </div>
-    );
-  }
-);
-GlowBorderCard.displayName = "GlowBorderCard";
 
 /**
  * Hand-ported from Vengeance UI AnimatedButton (MIT); shine runs once per hover/focus (no idle loop).
@@ -804,11 +744,7 @@ const INITIAL_FORM_DATA = {
   studentId: "",
   branch: "",
   yearOfStudy: "",
-  classShift: "",
-
-  // Step 2: Confirm
-  agreeTerms: false,
-  receiveUpdates: false
+  classShift: ""
 };
 
 const INITIAL_VALIDATED_STEPS = {
@@ -853,18 +789,11 @@ const getStepErrors = (step, data) => {
     }
   }
 
-  if (step === 2) {
-    if (!data.agreeTerms) {
-      errs.agreeTerms = "You must confirm that your registration details are authentic.";
-    }
-  }
-
   return errs;
 };
 
 const getFieldOrderForStep = (step) => {
   if (step === 1) return ["fullName", "email", "phone", "studentId", "branch", "yearOfStudy", "classShift"];
-  if (step === 2) return ["agreeTerms"];
   return [];
 };
 
@@ -882,9 +811,7 @@ const hasDraftContent = (data) => {
     data.studentId ||
     data.branch ||
     data.yearOfStudy ||
-    data.classShift ||
-    data.agreeTerms ||
-    data.receiveUpdates
+    data.classShift
   );
 };
 
@@ -1082,10 +1009,10 @@ export default function IdeathonRegistration() {
   };
 
   const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
+    const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: type === "checkbox" ? checked : value
+      [name]: value
     }));
     clearError(name);
     if (errorMessage) {
@@ -1226,7 +1153,7 @@ export default function IdeathonRegistration() {
       githubUrl: "",
       linkedinUrl: "",
       priorExperience: "",
-      receiveUpdates: formData.receiveUpdates,
+      receiveUpdates: false,
       submittedAt: new Date().toISOString()
     };
 
@@ -1564,102 +1491,6 @@ export default function IdeathonRegistration() {
                         {stat.label}
                       </span>
                     </div>
-                  ))}
-                </div>
-              </section>
-
-              {/* 2-Step Express Pathway */}
-              <section className="flex flex-col w-full mt-1">
-                <div className="flex items-end justify-between mb-3">
-                  <div>
-                    <span className="font-space text-[#6d28d9] uppercase tracking-widest font-bold text-xs">
-                      Application Blueprint
-                    </span>
-                    <h2 className="font-syne text-lg sm:text-xl text-[#281b3c] font-bold tracking-tight">
-                      2-Step Express Pathway
-                    </h2>
-                  </div>
-                </div>
-
-                <div className="relative flex flex-col space-y-2.5">
-                  <div className="stepper-trail-line" />
-
-                  {[
-                    { step: "01", title: "Personal Information", desc: "Registration ID, Department, Academic Year, 3rd Dec Class Shift & contact details.", num: 1 },
-                    { step: "02", title: "Final Verification & Ref ID", desc: "Review details & generate your pass. Teams are assigned randomly.", num: 2 }
-                  ].map((item, idx) => (
-                    <div
-                      key={item.step}
-                      data-reveal
-                      style={{ "--stagger-index": idx }}
-                      className="reveal-card relative z-10 p-4 rounded-2xl bg-white/90 backdrop-blur-sm border border-[#d9c8f3] shadow-sm flex items-start gap-3.5"
-                    >
-                      <div className="w-7 h-7 rounded-full bg-[#6d28d9] text-white flex items-center justify-center font-space text-xs font-bold shrink-0 shadow-md shadow-[#6d28d9]/25">
-                        {item.num}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2 flex-wrap">
-                          <h3 className="font-syne text-sm text-[#281b3c] font-bold break-words">{item.title}</h3>
-                          <span className="font-space text-xs text-[#6d28d9] font-semibold uppercase tracking-wider shrink-0">
-                            Step {item.step}
-                          </span>
-                        </div>
-                        <p className="text-sm text-[#625875] mt-1 leading-snug break-words">{item.desc}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              {/* Perks Section: 1 -> sm:2 -> lg:3 cols */}
-              <section className="flex flex-col w-full mt-1">
-                <div className="mb-3">
-                  <span className="font-space text-[#6d28d9] uppercase tracking-widest font-bold text-xs">
-                    Why Join The Sprint
-                  </span>
-                  <h2 className="font-syne text-lg sm:text-xl text-[#281b3c] font-bold tracking-tight">
-                    Perks That Accelerate You
-                  </h2>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {[
-                    {
-                      title: "Direct Tech Mentorship",
-                      desc: "1-on-1 office hours with senior engineers, founders, and product designers ready to debug architecture and polish pitches.",
-                      icon: <Sparkles className="w-5 h-5" strokeWidth={1.75} />,
-                      iconColor: "text-[#6d28d9]"
-                    },
-                    {
-                      title: "Grand Pool",
-                      desc: "Cash bounties & pro developer credits for winning teams.",
-                      icon: <Trophy className="w-5 h-5" strokeWidth={1.75} />,
-                      iconColor: "text-[#6d28d9]"
-                    },
-                    {
-                      title: "Fast-Track",
-                      desc: "Direct entry to the college incubator & venture mentorship.",
-                      icon: <Rocket className="w-5 h-5" strokeWidth={1.75} />,
-                      iconColor: "text-[#8b5cf6]"
-                    }
-                  ].map((perk, idx) => (
-                    <GlowBorderCard
-                      key={perk.title}
-                      data-reveal
-                      style={{ "--stagger-index": idx }}
-                      className="reveal-card min-w-0"
-                      contentClassName="p-4 flex flex-col gap-3 min-w-0"
-                    >
-                      <div className={`w-10 h-10 rounded-2xl bg-[#ede4ff] border border-[#d9c8f3]/60 flex items-center justify-center shrink-0 ${perk.iconColor}`}>
-                        {perk.icon}
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="font-syne text-[#281b3c] font-bold text-sm break-words">{perk.title}</h3>
-                        <p className="text-sm text-[#625875] mt-1 leading-relaxed break-words">
-                          {perk.desc}
-                        </p>
-                      </div>
-                    </GlowBorderCard>
                   ))}
                 </div>
               </section>
@@ -2234,49 +2065,6 @@ export default function IdeathonRegistration() {
                     </div>
                   </div>
 
-                  {/* Terms and Consent Checkboxes */}
-                  <div className="flex flex-col gap-2.5">
-                    <label className="min-h-[44px] flex items-start gap-3 p-3.5 rounded-xl bg-white border border-[#d9c8f3] shadow-sm cursor-pointer select-none">
-                      <input
-                        id="agreeTerms"
-                        type="checkbox"
-                        name="agreeTerms"
-                        checked={formData.agreeTerms}
-                        onChange={handleChange}
-                        aria-invalid={Boolean(errors.agreeTerms)}
-                        className="mt-0.5 w-5 h-5 text-[#6d28d9] rounded border-[#d9c8f3] focus:ring-[#6d28d9] shrink-0"
-                      />
-                      <div className="flex flex-col">
-                        <span className="text-sm font-bold text-[#281b3c] leading-snug">
-                          Confirm registration authenticity &amp; rules <span className="text-[#6d28d9]">*</span>
-                        </span>
-                        <span className="text-xs text-[#625875] mt-0.5 leading-snug">
-                          I declare all provided affiliations and student details are authentic, and I agree to random team allocation under Ideathon bylaws.
-                        </span>
-                      </div>
-                    </label>
-                    {errors.agreeTerms && <p className="text-xs text-[#ba1a1a]">{errors.agreeTerms}</p>}
-
-                    <label className="min-h-[44px] flex items-start gap-3 p-3.5 rounded-xl bg-white border border-[#d9c8f3] shadow-sm cursor-pointer select-none">
-                      <input
-                        id="receiveUpdates"
-                        type="checkbox"
-                        name="receiveUpdates"
-                        checked={formData.receiveUpdates}
-                        onChange={handleChange}
-                        className="mt-0.5 w-5 h-5 text-[#6d28d9] rounded border-[#d9c8f3] focus:ring-[#6d28d9] shrink-0"
-                      />
-                      <div className="flex flex-col">
-                        <span className="text-sm font-bold text-[#281b3c] leading-snug">
-                          Receive announcements &amp; session alerts (Optional)
-                        </span>
-                        <span className="text-xs text-[#625875] mt-0.5 leading-snug">
-                          Receive session timing updates and venue announcements directly to your inbox.
-                        </span>
-                      </div>
-                    </label>
-                  </div>
-
                   {/* Submit Action */}
                   <div className="flex items-center justify-between pt-2 gap-3">
                     <button
@@ -2348,7 +2136,7 @@ export default function IdeathonRegistration() {
                     )}
                   </div>
 
-                  <div className="flex flex-col sm:flex-row gap-2.5 w-full max-w-md mt-2">
+                  <div className="flex justify-center w-full max-w-md mt-2">
                     <button
                       type="button"
                       onClick={() => {
@@ -2359,13 +2147,10 @@ export default function IdeathonRegistration() {
                         setReferenceId("");
                         switchTab("overview");
                       }}
-                      className="stitch-btn-secondary flex-1"
+                      className="stitch-btn-secondary w-full"
                     >
                       <span>View Overview</span>
                     </button>
-                    <Link to="/" className="stitch-btn-primary flex-1 no-underline">
-                      <span>Back to E-Cell Home</span>
-                    </Link>
                   </div>
                 </div>
               )}
