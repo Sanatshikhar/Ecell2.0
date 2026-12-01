@@ -26,19 +26,21 @@ import {
   Home,
   IdCard,
   Info,
+  Layers,
   Leaf,
   Lightbulb,
   Link2,
   Loader2,
   Lock,
   Mail,
-  MapPin,
+  Megaphone,
   Phone,
   Plus,
   Rocket,
   ShieldCheck,
   Sparkles,
   Ticket,
+  Timer,
   Trophy,
   User,
   Users,
@@ -156,39 +158,19 @@ const AnimatedButton = ({
       </span>
 
       {shineRun > 0 && !reducedMotion && !disabled && (
-        <>
-          <motion.span
-            key={`sweep-${shineRun}`}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-[inherit]"
-            style={{
-              background:
-                "linear-gradient(-75deg, transparent 28%, rgba(237, 228, 255, 0.38) 50%, transparent 72%)",
-              backgroundSize: "200% 100%"
-            }}
-            initial={{ backgroundPosition: "120% 0", opacity: 0.9 }}
-            animate={{ backgroundPosition: "-80% 0", opacity: 0 }}
-            transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
-          />
-          <motion.span
-            key={`border-${shineRun}`}
-            aria-hidden="true"
-            className="pointer-events-none block absolute inset-0 rounded-[inherit] p-px"
-            style={{
-              background:
-                "linear-gradient(-75deg, transparent 30%, rgba(237, 228, 255, 0.75) 50%, transparent 70%)",
-              backgroundSize: "200% 100%",
-              mask: "linear-gradient(#ffffff 0 0) content-box, linear-gradient(#ffffff 0 0)",
-              maskComposite: "exclude",
-              WebkitMask:
-                "linear-gradient(#ffffff 0 0) content-box, linear-gradient(#ffffff 0 0)",
-              WebkitMaskComposite: "xor"
-            }}
-            initial={{ backgroundPosition: "100% 0", opacity: 0 }}
-            animate={{ backgroundPosition: ["100% 0", "-20% 0"], opacity: [0, 1, 0] }}
-            transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
-          />
-        </>
+        <motion.span
+          key={`sweep-${shineRun}`}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-[inherit]"
+          style={{
+            background:
+              "linear-gradient(-75deg, transparent 28%, rgba(237, 228, 255, 0.25) 50%, transparent 72%)",
+            backgroundSize: "200% 100%"
+          }}
+          initial={{ backgroundPosition: "120% 0", opacity: 0.9 }}
+          animate={{ backgroundPosition: "-80% 0", opacity: 0 }}
+          transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
+        />
       )}
     </motion.button>
   );
@@ -974,6 +956,36 @@ export default function IdeathonRegistration() {
 
   return (
     <div className="ideathon-stitch-root">
+      {/* Ambient Floating Bokeh and Mesh Background */}
+      <div className="ambient-decorations" aria-hidden="true">
+        <div className="ambient-blob ambient-blob-1 absolute -top-32 -left-28 w-96 h-96 rounded-full bg-gradient-to-tr from-[#6d28d9]/15 via-[#8b5cf6]/20 to-transparent anim-glow" />
+        <div
+          className="ambient-blob ambient-blob-2 absolute top-[35%] -right-28 w-[400px] h-[400px] rounded-full bg-gradient-to-bl from-[#8b5cf6]/15 via-[#d9c8f3]/35 to-transparent anim-glow"
+          style={{ animationDelay: "-3s" }}
+        />
+        <div
+          className="ambient-blob ambient-blob-3 absolute top-[70%] -left-20 w-80 h-80 rounded-full bg-gradient-to-br from-[#6d28d9]/10 via-[#d9c8f3]/25 to-transparent anim-glow"
+          style={{ animationDelay: "-5s" }}
+        />
+
+        {/* Soft 3D-like Lavender Bokeh Spheres */}
+        <div className="bokeh-sphere-1 anim-float-1" />
+        <div className="bokeh-sphere-2 anim-float-2" />
+        <div className="bokeh-sphere-3 anim-float-3" />
+
+        {/* Micro Sparkles */}
+        <div className="absolute top-44 left-8 text-[#6d28d9]/40 anim-twinkle">
+          <svg fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+            <path d="M12 0L14.4 9.6L24 12L14.4 14.4L12 24L9.6 14.4L0 12L9.6 9.6L12 0Z" />
+          </svg>
+        </div>
+        <div className="absolute top-[60%] right-8 text-[#8b5cf6]/50 anim-twinkle" style={{ animationDelay: "-2s" }}>
+          <svg fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
+            <path d="M12 0L14.4 9.6L24 12L14.4 14.4L12 24L9.6 14.4L0 12L9.6 9.6L12 0Z" />
+          </svg>
+        </div>
+      </div>
+
       {/* Top Header */}
       <header className="stitch-header">
         <div className="stitch-container stitch-header-inner">
@@ -1033,63 +1045,59 @@ export default function IdeathonRegistration() {
                     e.target.src = "/banner.png";
                     setBannerLoaded(true);
                   }}
-                  className={`w-full h-full object-cover block transition-opacity duration-300 ${
-                    bannerLoaded ? "opacity-100" : "opacity-0"
-                  }`}
+                  className={`w-full h-full object-cover block transition-opacity duration-300 ${bannerLoaded ? "opacity-100" : "opacity-0"
+                    }`}
                 />
               </div>
             </section>
 
-            {/* Hero Lockup with CSS-only Perspective Grid behind Hero only */}
-            <section className="hero-perspective-grid-wrap relative flex flex-col items-center text-center px-4 py-6">
-              <div className="hero-perspective-grid" aria-hidden="true" />
-              <div className="relative z-10 flex flex-col items-center">
-                <h1 className="stitch-hero-title font-syne uppercase font-extrabold tracking-tight">
-                  <StaggerText
-                    animate={!heroPlayedRef.current}
-                    textClassName="bg-gradient-to-r from-[#6d28d9] to-[#8b5cf6] bg-clip-text text-transparent"
-                    onComplete={() => {
-                      heroPlayedRef.current = true;
-                    }}
-                  >
-                    IDEATHON 2026
-                  </StaggerText>
-                </h1>
-                <p className="font-space text-base sm:text-lg text-[#281b3c] font-bold tracking-tight mt-2 max-w-md">
-                  Transform Your Ideas Into Impact
-                </p>
-                <p className="text-sm text-[#625875] leading-relaxed mt-1.5 max-w-lg">
-                  Ideate, build, and pitch solutions that matter. A 36-hour sprint for visionary thinkers and creators.
-                </p>
-              </div>
+            {/* Hero Lockup */}
+            <section className="relative flex flex-col items-center text-center px-2 py-2">
+              <h1 className="stitch-hero-title font-syne uppercase font-extrabold tracking-tight">
+                <StaggerText
+                  animate={!heroPlayedRef.current}
+                  textClassName="bg-gradient-to-br from-[#281b3c] via-[#6d28d9] to-[#8b5cf6] bg-clip-text text-transparent"
+                  onComplete={() => {
+                    heroPlayedRef.current = true;
+                  }}
+                >
+                  IDEATHON 2026
+                </StaggerText>
+              </h1>
+              <p className="font-space text-base sm:text-lg text-[#281b3c] font-bold tracking-tight mt-2 max-w-md">
+                Transform Your Ideas Into Impact
+              </p>
+              <p className="text-sm text-[#625875] leading-relaxed mt-1.5 max-w-lg">
+                Ideate, build, and pitch solutions that matter. Two-part showcase on 03.12.26 at E-113 — 5 minutes per team.
+              </p>
             </section>
 
             {/* Quick Info Grid: 2 -> 4 cols on lg */}
-            <section className="w-full">
+            <section className="w-full flex flex-col gap-3">
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 {[
                   {
-                    label: "Event Date",
-                    value: "Coming Soon",
+                    label: "Date & Venue",
+                    value: "03.12.26 (E-113)",
                     icon: <Calendar className="w-[18px] h-[18px]" strokeWidth={1.75} />,
                     iconColor: "text-[#6d28d9]"
                   },
                   {
-                    label: "Deadline",
-                    value: "Registrations Open",
-                    icon: <Clock className="w-[18px] h-[18px]" strokeWidth={1.75} />,
+                    label: "Format",
+                    value: "Two parts, by class timing",
+                    icon: <Layers className="w-[18px] h-[18px]" strokeWidth={1.75} />,
                     iconColor: "text-[#8b5cf6]"
                   },
                   {
-                    label: "Venue",
-                    value: "Campus Auditorium",
-                    icon: <MapPin className="w-[18px] h-[18px]" strokeWidth={1.75} />,
+                    label: "Presentation Time",
+                    value: "5 minutes per team",
+                    icon: <Timer className="w-[18px] h-[18px]" strokeWidth={1.75} />,
                     iconColor: "text-[#6d28d9]"
                   },
                   {
-                    label: "Host Campus",
-                    value: "ITER, SOA",
-                    icon: <GraduationCap className="w-[18px] h-[18px]" strokeWidth={1.75} />,
+                    label: "Results",
+                    value: "End of Part 2",
+                    icon: <Trophy className="w-[18px] h-[18px]" strokeWidth={1.75} />,
                     iconColor: "text-[#8b5cf6]"
                   }
                 ].map((info, idx) => (
@@ -1112,6 +1120,40 @@ export default function IdeathonRegistration() {
                     </div>
                   </div>
                 ))}
+              </div>
+
+              {/* Session Allocation & Results Callout */}
+              <div
+                data-reveal
+                style={{ "--stagger-index": 4 }}
+                className="reveal-card stitch-card p-4 flex flex-col gap-2.5"
+              >
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="font-space text-xs font-bold uppercase tracking-wider text-[#6d28d9] flex items-center gap-1.5">
+                    <Clock className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                    Session Allocation by Class Timing
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#ede4ff] border border-[#d9c8f3] text-xs font-space font-bold text-[#6d28d9]">
+                    ITER, SOA • E-113
+                  </span>
+                </div>
+                <p className="text-sm text-[#625875] leading-relaxed break-words">
+                  Classes run in two sessions (<strong className="text-[#281b3c]">8:00 AM–1:00 PM</strong> and <strong className="text-[#281b3c]">1:50–6:50 PM</strong>). Students with evening classes attend <strong className="text-[#281b3c]">Part 1 (morning)</strong>; students with morning classes attend <strong className="text-[#281b3c]">Part 2 (afternoon)</strong>.
+                </p>
+                <div className="pt-2 border-t border-[#d9c8f3]/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="text-[#625875] flex items-center gap-1.5">
+                    <Megaphone className="w-4 h-4 text-[#6d28d9] shrink-0" strokeWidth={1.75} />
+                    Results declared at the end of Part 2
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => switchTab("schedule")}
+                    className="min-h-[44px] px-1 font-space font-bold text-[#6d28d9] hover:underline bg-transparent border-none cursor-pointer inline-flex items-center gap-1"
+                  >
+                    <span>View Schedule</span>
+                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  </button>
+                </div>
               </div>
             </section>
 
@@ -1251,7 +1293,7 @@ export default function IdeathonRegistration() {
                 <Lightbulb className="w-[18px] h-[18px]" strokeWidth={1.75} />
               </div>
               <p className="text-sm text-[#281b3c] font-medium italic leading-snug break-words">
-                &ldquo;Code your wildest intuition. You&rsquo;re 36 hours away from launching something extraordinary.&rdquo;
+                &ldquo;Pitch your boldest intuition. Five minutes on stage to turn a spark into lasting impact.&rdquo;
               </p>
             </div>
 
@@ -1295,24 +1337,22 @@ export default function IdeathonRegistration() {
                         type="button"
                         disabled={!allowed && currentStep !== s.n}
                         onClick={() => allowed && goToStep(s.n)}
-                        className={`stitch-touch-target flex items-center gap-1.5 px-1.5 rounded-lg transition-all bg-transparent border-none ${
-                          currentStep === s.n
+                        className={`stitch-touch-target flex items-center gap-1.5 px-1.5 rounded-lg transition-all bg-transparent border-none ${currentStep === s.n
                             ? "text-[#6d28d9] font-bold"
                             : completed
-                            ? "text-[#6d28d9] font-semibold cursor-pointer"
-                            : allowed
-                            ? "text-[#625875] font-medium cursor-pointer"
-                            : "text-[#7b7486] font-medium cursor-default opacity-80"
-                        }`}
+                              ? "text-[#6d28d9] font-semibold cursor-pointer"
+                              : allowed
+                                ? "text-[#625875] font-medium cursor-pointer"
+                                : "text-[#7b7486] font-medium cursor-default opacity-80"
+                          }`}
                       >
                         <span
-                          className={`w-6 h-6 rounded-full text-xs font-space flex items-center justify-center font-bold shrink-0 ${
-                            currentStep === s.n
+                          className={`w-6 h-6 rounded-full text-xs font-space flex items-center justify-center font-bold shrink-0 ${currentStep === s.n
                               ? "bg-[#6d28d9] text-white shadow-sm"
                               : completed
-                              ? "bg-[#ede4ff] text-[#6d28d9]"
-                              : "bg-gray-100 text-gray-500"
-                          }`}
+                                ? "bg-[#ede4ff] text-[#6d28d9]"
+                                : "bg-[#ede4ff] text-[#7b7486]"
+                            }`}
                         >
                           {completed ? "✓" : s.n}
                         </span>
@@ -1342,7 +1382,7 @@ export default function IdeathonRegistration() {
             {errorMessage && (
               <div
                 role="alert"
-                className="p-3.5 rounded-xl bg-[#ffdad6] border border-[#ffb4ab] text-[#ba1a1a] text-sm font-semibold flex items-center gap-2"
+                className="p-3.5 rounded-xl bg-[#ba1a1a]/10 border border-[#ba1a1a]/30 text-[#ba1a1a] text-sm font-semibold flex items-center gap-2"
               >
                 <AlertCircle className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} />
                 <span>{errorMessage}</span>
@@ -1353,7 +1393,7 @@ export default function IdeathonRegistration() {
             {!submissionSuccess && activeErrorEntries.length > 0 && (
               <div
                 role="alert"
-                className="p-4 rounded-xl bg-[#ffdad6] border border-[#ffb4ab] text-[#ba1a1a] flex flex-col gap-2"
+                className="p-4 rounded-xl bg-[#ba1a1a]/10 border border-[#ba1a1a]/30 text-[#ba1a1a] flex flex-col gap-2"
               >
                 <div className="flex items-center gap-2 text-sm font-bold">
                   <AlertCircle className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} />
@@ -1382,9 +1422,8 @@ export default function IdeathonRegistration() {
             {currentStep === 1 && (
               <section
                 key={`step-1-${stepDirection}`}
-                className={`${
-                  stepDirection === "forward" ? "anim-step-forward" : "anim-step-backward"
-                } stitch-card p-5 sm:p-6 flex flex-col gap-4`}
+                className={`${stepDirection === "forward" ? "anim-step-forward" : "anim-step-backward"
+                  } stitch-card p-5 sm:p-6 flex flex-col gap-4`}
               >
                 <div className="flex items-center justify-between pb-3 border-b border-[#d9c8f3]/60 gap-2 flex-wrap">
                   <div className="flex items-center gap-2">
@@ -1482,7 +1521,7 @@ export default function IdeathonRegistration() {
                       Locked to Host Campus
                     </span>
                   </div>
-                  <div className="flex items-center justify-between bg-[#faf0ff] border border-[#d9c8f3] rounded-xl px-3.5 py-2.5 min-h-[44px] text-sm text-[#281b3c] gap-2">
+                  <div className="flex items-center justify-between bg-[#faf7ff] border border-[#d9c8f3] rounded-xl px-3.5 py-2.5 min-h-[44px] text-sm text-[#281b3c] gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <GraduationCap className="w-[18px] h-[18px] text-[#6d28d9] shrink-0" strokeWidth={1.75} />
                       <span className="font-semibold break-words">ITER, Siksha &apos;O&apos; Anusandhan</span>
@@ -1547,9 +1586,8 @@ export default function IdeathonRegistration() {
                   <div
                     id="yearOfStudy-group"
                     tabIndex={-1}
-                    className={`grid grid-cols-2 sm:grid-cols-3 gap-2 rounded-xl outline-none ${
-                      errors.yearOfStudy ? "ring-1 ring-[#ba1a1a] p-1.5" : ""
-                    }`}
+                    className={`grid grid-cols-2 sm:grid-cols-3 gap-2 rounded-xl outline-none ${errors.yearOfStudy ? "ring-1 ring-[#ba1a1a] p-1.5" : ""
+                      }`}
                   >
                     {YEAR_OPTIONS.map((yr) => (
                       <button
@@ -1559,11 +1597,10 @@ export default function IdeathonRegistration() {
                           setFormData((p) => ({ ...p, yearOfStudy: yr }));
                           clearError("yearOfStudy");
                         }}
-                        className={`min-h-[44px] py-2 px-3 rounded-xl text-xs font-space font-semibold transition-all border cursor-pointer ${
-                          formData.yearOfStudy === yr
+                        className={`min-h-[44px] py-2 px-3 rounded-xl text-xs font-space font-semibold transition-all border cursor-pointer ${formData.yearOfStudy === yr
                             ? "bg-[#6d28d9] text-white border-[#6d28d9] shadow-sm"
-                            : "bg-[#fcfaff] text-[#281b3c] border-[#d9c8f3] hover:bg-[#ede4ff]"
-                        } ${yr.includes("Postgraduate") ? "col-span-2 sm:col-span-2" : ""}`}
+                            : "bg-[#faf7ff] text-[#281b3c] border-[#d9c8f3] hover:bg-[#ede4ff]"
+                          } ${yr.includes("Postgraduate") ? "col-span-2 sm:col-span-2" : ""}`}
                       >
                         {yr}
                       </button>
@@ -1596,9 +1633,8 @@ export default function IdeathonRegistration() {
             {currentStep === 2 && (
               <section
                 key={`step-2-${stepDirection}`}
-                className={`${
-                  stepDirection === "forward" ? "anim-step-forward" : "anim-step-backward"
-                } stitch-card p-5 sm:p-6 flex flex-col gap-4`}
+                className={`${stepDirection === "forward" ? "anim-step-forward" : "anim-step-backward"
+                  } stitch-card p-5 sm:p-6 flex flex-col gap-4`}
               >
                 <div className="flex items-center justify-between pb-3 border-b border-[#d9c8f3]/60 gap-2 flex-wrap">
                   <div className="flex items-center gap-2">
@@ -1622,9 +1658,8 @@ export default function IdeathonRegistration() {
                   <div
                     id="participationType-group"
                     tabIndex={-1}
-                    className={`grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl outline-none ${
-                      errors.participationType ? "ring-1 ring-[#ba1a1a] p-1.5" : ""
-                    }`}
+                    className={`grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl outline-none ${errors.participationType ? "ring-1 ring-[#ba1a1a] p-1.5" : ""
+                      }`}
                   >
                     <button
                       type="button"
@@ -1633,11 +1668,10 @@ export default function IdeathonRegistration() {
                         clearError("participationType");
                         clearError("teamName");
                       }}
-                      className={`min-h-[44px] p-3.5 rounded-xl border text-left transition-all flex flex-col gap-2 cursor-pointer ${
-                        formData.participationType === "individual"
+                      className={`min-h-[44px] p-3.5 rounded-xl border text-left transition-all flex flex-col gap-2 cursor-pointer ${formData.participationType === "individual"
                           ? "border-2 border-[#6d28d9] bg-[#ede4ff] shadow-sm"
-                          : "border-[#d9c8f3] bg-[#fcfaff] hover:bg-[#ede4ff]"
-                      }`}
+                          : "border-[#d9c8f3] bg-[#faf7ff] hover:bg-[#ede4ff]"
+                        }`}
                     >
                       <div className="flex items-center justify-between w-full">
                         <div className="p-1.5 rounded-lg bg-[#6d28d9] text-white w-fit">
@@ -1659,11 +1693,10 @@ export default function IdeathonRegistration() {
                         setFormData((p) => ({ ...p, participationType: "team" }));
                         clearError("participationType");
                       }}
-                      className={`min-h-[44px] p-3.5 rounded-xl border text-left transition-all flex flex-col gap-2 cursor-pointer ${
-                        formData.participationType === "team"
+                      className={`min-h-[44px] p-3.5 rounded-xl border text-left transition-all flex flex-col gap-2 cursor-pointer ${formData.participationType === "team"
                           ? "border-2 border-[#6d28d9] bg-[#ede4ff] shadow-sm"
-                          : "border-[#d9c8f3] bg-[#fcfaff] hover:bg-[#ede4ff]"
-                      }`}
+                          : "border-[#d9c8f3] bg-[#faf7ff] hover:bg-[#ede4ff]"
+                        }`}
                     >
                       <div className="flex items-center justify-between w-full">
                         <div className="p-1.5 rounded-lg bg-[#6d28d9] text-white w-fit">
@@ -1721,7 +1754,7 @@ export default function IdeathonRegistration() {
                       </div>
 
                       {formData.teammates.map((mate, idx) => (
-                        <div key={idx} className="p-3.5 rounded-xl border border-[#d9c8f3] bg-[#fcfaff] flex flex-col gap-3">
+                        <div key={idx} className="p-3.5 rounded-xl border border-[#d9c8f3] bg-[#faf7ff] flex flex-col gap-3">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
                               <span className="w-6 h-6 rounded-full bg-[#6d28d9] text-white text-xs font-space font-bold flex items-center justify-center">
@@ -1773,9 +1806,8 @@ export default function IdeathonRegistration() {
                                 value={mate.email}
                                 onChange={(e) => handleTeammateChange(idx, "email", e.target.value)}
                                 aria-invalid={Boolean(errors[`teammate_${idx}_email`])}
-                                className={`stitch-input ${
-                                  errors[`teammate_${idx}_email`] ? "stitch-input-error" : ""
-                                }`}
+                                className={`stitch-input ${errors[`teammate_${idx}_email`] ? "stitch-input-error" : ""
+                                  }`}
                               />
                             </div>
                           </div>
@@ -1800,7 +1832,7 @@ export default function IdeathonRegistration() {
                 )}
 
                 {formData.participationType === "individual" && (
-                  <div className="p-4 rounded-xl border border-[#d9c8f3] bg-[#fcfaff] text-center flex flex-col items-center gap-2 mt-1">
+                  <div className="p-4 rounded-xl border border-[#d9c8f3] bg-[#faf7ff] text-center flex flex-col items-center gap-2 mt-1">
                     <div className="p-2 rounded-full bg-[#ede4ff] text-[#6d28d9]">
                       <User className="w-5 h-5" strokeWidth={1.75} />
                     </div>
@@ -1829,9 +1861,8 @@ export default function IdeathonRegistration() {
             {currentStep === 3 && (
               <section
                 key={`step-3-${stepDirection}`}
-                className={`${
-                  stepDirection === "forward" ? "anim-step-forward" : "anim-step-backward"
-                } stitch-card p-5 sm:p-6 flex flex-col gap-4`}
+                className={`${stepDirection === "forward" ? "anim-step-forward" : "anim-step-backward"
+                  } stitch-card p-5 sm:p-6 flex flex-col gap-4`}
               >
                 <div className="flex items-center justify-between pb-3 border-b border-[#d9c8f3]/60 gap-2 flex-wrap">
                   <div className="flex items-center gap-2">
@@ -1881,9 +1912,8 @@ export default function IdeathonRegistration() {
                   <div
                     id="domain-group"
                     tabIndex={-1}
-                    className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 rounded-xl outline-none ${
-                      errors.domain ? "ring-1 ring-[#ba1a1a] p-1.5" : ""
-                    }`}
+                    className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 rounded-xl outline-none ${errors.domain ? "ring-1 ring-[#ba1a1a] p-1.5" : ""
+                      }`}
                   >
                     {TRACK_CARDS.map((tr) => (
                       <button
@@ -1896,17 +1926,15 @@ export default function IdeathonRegistration() {
                         className={`track-card-btn stitch-card-hover min-w-0 ${formData.domain === tr.title ? "selected" : ""}`}
                       >
                         <div
-                          className={`p-1.5 rounded-lg shrink-0 ${
-                            formData.domain === tr.title ? "bg-[#6d28d9] text-white" : "bg-[#ede4ff] text-[#6d28d9]"
-                          }`}
+                          className={`p-1.5 rounded-lg shrink-0 ${formData.domain === tr.title ? "bg-[#6d28d9] text-white" : "bg-[#ede4ff] text-[#6d28d9]"
+                            }`}
                         >
                           {tr.icon}
                         </div>
                         <div className="min-w-0 flex-1">
                           <div
-                            className={`text-sm font-syne font-bold leading-snug break-words ${
-                              formData.domain === tr.title ? "text-[#6d28d9]" : "text-[#281b3c]"
-                            }`}
+                            className={`text-sm font-syne font-bold leading-snug break-words ${formData.domain === tr.title ? "text-[#6d28d9]" : "text-[#281b3c]"
+                              }`}
                           >
                             {tr.title}
                           </div>
@@ -1982,11 +2010,10 @@ export default function IdeathonRegistration() {
                           key={tech}
                           type="button"
                           onClick={() => toggleTechnology(tech)}
-                          className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-space font-semibold transition-all border cursor-pointer ${
-                            selected
+                          className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-space font-semibold transition-all border cursor-pointer ${selected
                               ? "bg-[#6d28d9] text-white border-[#6d28d9]"
-                              : "bg-[#fcfaff] text-[#281b3c] border-[#d9c8f3] hover:bg-[#ede4ff]"
-                          }`}
+                              : "bg-[#faf7ff] text-[#281b3c] border-[#d9c8f3] hover:bg-[#ede4ff]"
+                            }`}
                         >
                           {tech}
                         </button>
@@ -2022,9 +2049,8 @@ export default function IdeathonRegistration() {
             {currentStep === 4 && (
               <section
                 key={`step-4-${stepDirection}`}
-                className={`${
-                  stepDirection === "forward" ? "anim-step-forward" : "anim-step-backward"
-                } stitch-card p-5 sm:p-6 flex flex-col gap-4`}
+                className={`${stepDirection === "forward" ? "anim-step-forward" : "anim-step-backward"
+                  } stitch-card p-5 sm:p-6 flex flex-col gap-4`}
               >
                 <div className="flex items-center justify-between pb-3 border-b border-[#d9c8f3]/60 gap-2 flex-wrap">
                   <div className="flex items-center gap-2">
@@ -2124,9 +2150,8 @@ export default function IdeathonRegistration() {
             {currentStep === 5 && !submissionSuccess && (
               <div
                 key={`step-5-${stepDirection}`}
-                className={`${
-                  stepDirection === "forward" ? "anim-step-forward" : "anim-step-backward"
-                } flex flex-col gap-5`}
+                className={`${stepDirection === "forward" ? "anim-step-forward" : "anim-step-backward"
+                  } flex flex-col gap-5`}
               >
                 <section className="flex flex-col gap-1.5">
                   <div className="inline-flex items-center gap-1.5 self-start px-2.5 py-1 rounded-full bg-[#ede4ff] border border-[#d9c8f3] text-[#6d28d9]">
@@ -2144,7 +2169,7 @@ export default function IdeathonRegistration() {
                 {/* Official Pass Preview Ticket */}
                 <div className="stitch-card overflow-hidden shadow-card">
                   {/* Ticket Header Strip */}
-                  <div className="bg-gradient-to-r from-[#ede4ff] via-[#f7f2ff] to-[#ede4ff] px-4 py-3 border-b border-[#d9c8f3] flex items-center justify-between gap-2 flex-wrap">
+                  <div className="bg-gradient-to-r from-[#ede4ff] via-[#f5f0ff] to-[#ede4ff] px-4 py-3 border-b border-[#d9c8f3] flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className="w-9 h-9 rounded-lg bg-white border border-[#d9c8f3] flex items-center justify-center text-[#6d28d9] shadow-sm shrink-0">
                         <Ticket className="w-[18px] h-[18px]" strokeWidth={1.75} />
@@ -2166,7 +2191,7 @@ export default function IdeathonRegistration() {
                   {/* Ticket Content */}
                   <div className="p-4 flex flex-col gap-3.5">
                     {/* Lead Applicant Box */}
-                    <div className="bg-[#faf7ff] border border-[#e5d8f6] rounded-xl p-3.5">
+                    <div className="bg-[#faf7ff] border border-[#d9c8f3] rounded-xl p-3.5">
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-xs font-space font-bold uppercase tracking-wider text-[#625875] flex items-center gap-1.5">
                           <User className="w-3.5 h-3.5 text-[#6d28d9]" strokeWidth={1.75} />
@@ -2194,7 +2219,7 @@ export default function IdeathonRegistration() {
                             <span>{formData.branch || "Branch"}</span>
                             {formData.yearOfStudy ? ` (${formData.yearOfStudy})` : ""}
                           </p>
-                          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#625875] mt-2 pt-2 border-t border-[#e5d8f6]">
+                          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#625875] mt-2 pt-2 border-t border-[#d9c8f3]">
                             <span className="break-all">{formData.email}</span>
                             <span>{formData.phone}</span>
                           </div>
@@ -2203,7 +2228,7 @@ export default function IdeathonRegistration() {
                     </div>
 
                     {/* Team Roster Box */}
-                    <div className="bg-[#faf7ff] border border-[#e5d8f6] rounded-xl p-3.5">
+                    <div className="bg-[#faf7ff] border border-[#d9c8f3] rounded-xl p-3.5">
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-xs font-space font-bold uppercase tracking-wider text-[#625875] flex items-center gap-1.5">
                           <Users className="w-3.5 h-3.5 text-[#6d28d9]" strokeWidth={1.75} />
@@ -2230,7 +2255,7 @@ export default function IdeathonRegistration() {
                       {formData.participationType === "team" && namedTeammates.length > 0 && (
                         <div className="flex flex-col gap-1.5 pt-1">
                           {namedTeammates.map((t, idx) => (
-                            <div key={idx} className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white border border-[#e5d8f6] text-xs flex-wrap">
+                            <div key={idx} className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white border border-[#d9c8f3] text-xs flex-wrap">
                               <span className="font-semibold text-[#281b3c] break-words">{t.name}</span>
                               <span className="text-[#625875] break-all">{t.email}</span>
                             </div>
@@ -2240,7 +2265,7 @@ export default function IdeathonRegistration() {
                     </div>
 
                     {/* Pitch Summary Box */}
-                    <div className="bg-[#faf7ff] border border-[#e5d8f6] rounded-xl p-3.5">
+                    <div className="bg-[#faf7ff] border border-[#d9c8f3] rounded-xl p-3.5">
                       <div className="flex items-center justify-between mb-1.5 gap-2 flex-wrap">
                         <span className="text-xs font-space font-bold uppercase tracking-wider text-[#6d28d9] bg-[#ede4ff] border border-[#d9c8f3] px-2.5 py-1 rounded-full">
                           Track: {formData.domain || "Selected Track"}
@@ -2278,12 +2303,12 @@ export default function IdeathonRegistration() {
                     {/* Event Dates & Host Milestone */}
                     <div className="grid grid-cols-2 gap-2 text-xs">
                       <div>
-                        <span className="font-space font-bold uppercase text-xs text-[#625875]">Timeline</span>
-                        <div className="font-syne font-bold text-sm text-[#281b3c] mt-0.5">36-Hour Sprint</div>
+                        <span className="font-space font-bold uppercase text-xs text-[#625875]">Date &amp; Format</span>
+                        <div className="font-syne font-bold text-sm text-[#281b3c] mt-0.5">03.12.26 • Two parts (5 min)</div>
                       </div>
                       <div className="text-right">
                         <span className="font-space font-bold uppercase text-xs text-[#625875]">Venue</span>
-                        <div className="font-syne font-bold text-sm text-[#6d28d9] mt-0.5">ITER, SOA Campus</div>
+                        <div className="font-syne font-bold text-sm text-[#6d28d9] mt-0.5">E-113, ITER SOA</div>
                       </div>
                     </div>
                   </div>
@@ -2380,7 +2405,7 @@ export default function IdeathonRegistration() {
                 </p>
 
                 {/* Pass Badge Identifier */}
-                <div className="w-full max-w-md my-4 p-4 rounded-2xl bg-[#faf7ff] border border-[#e5d8f6] flex flex-col items-center shadow-inner">
+                <div className="w-full max-w-md my-4 p-4 rounded-2xl bg-[#faf7ff] border border-[#d9c8f3] flex flex-col items-center shadow-inner">
                   <span className="text-xs font-space font-bold uppercase tracking-wider text-[#625875]">
                     Applicant Pass ID
                   </span>
@@ -2465,14 +2490,26 @@ export default function IdeathonRegistration() {
           <div key="tab-schedule" className="anim-tab-panel flex flex-col gap-4">
             <div className="mb-1">
               <span className="font-space text-[#6d28d9] uppercase tracking-widest font-bold text-xs">
-                Run of Show
+                Run of Show • 03.12.26
               </span>
               <h2 className="font-syne text-xl sm:text-2xl text-[#281b3c] font-bold tracking-tight">
-                Event Schedule
+                Event Schedule &amp; Format
               </h2>
               <p className="text-sm text-[#625875] mt-1">
-                A 36-hour continuous sprint from problem breakdown to final demo stage.
+                Date &amp; Venue: <strong className="text-[#281b3c]">03.12.26 (E-113)</strong> • Two parts, by class timing • <strong className="text-[#281b3c]">5 minutes per team</strong>
               </p>
+            </div>
+
+            {/* Format & Rules Summary */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="stitch-card p-3.5">
+                <span className="font-space text-xs font-bold uppercase tracking-wider text-[#625875]">Format</span>
+                <div className="font-syne font-bold text-sm text-[#281b3c] mt-0.5">Two parts, by class timing</div>
+              </div>
+              <div className="stitch-card p-3.5">
+                <span className="font-space text-xs font-bold uppercase tracking-wider text-[#625875]">Presentation Time</span>
+                <div className="font-syne font-bold text-sm text-[#6d28d9] mt-0.5">5 minutes per team</div>
+              </div>
             </div>
 
             <div
@@ -2481,12 +2518,21 @@ export default function IdeathonRegistration() {
               className="reveal-card stitch-card p-5 space-y-4"
             >
               {[
-                { time: "Day 1 • 09:00 AM", title: "Check-in & Opening Keynote", desc: "Badge collection, opening statements & track briefs." },
-                { time: "Day 1 • 11:30 AM", title: "Hacking Begins", desc: "Ideation sprint, git repository setups and mentor assignment." },
-                { time: "Day 1 • 06:00 PM", title: "Mentor Checkpoint #1", desc: "Architecture review and pitch feedback with domain guides." },
-                { time: "Day 2 • 02:00 AM", title: "Midnight Coding & Gaming", desc: "Energy drinks, mini-games, and bug-busting sprints." },
-                { time: "Day 2 • 10:00 AM", title: "Mentor Checkpoint #2", desc: "UI Polish and prototype stabilization." },
-                { time: "Day 2 • 04:00 PM", title: "Final Pitch Stage", desc: "Live 3-minute pitch before the judging panel & awards." }
+                {
+                  time: "03.12.26 • Part 1 (Morning)",
+                  title: "Morning Session — Venue: E-113",
+                  desc: "For students with evening classes (1:50–6:50 PM). Team check-in and 5-minute presentations per team."
+                },
+                {
+                  time: "03.12.26 • Part 2 (Afternoon)",
+                  title: "Afternoon Session — Venue: E-113",
+                  desc: "For students with morning classes (8:00 AM–1:00 PM). Team check-in and 5-minute presentations per team."
+                },
+                {
+                  time: "End of Part 2",
+                  title: "Results Declaration",
+                  desc: "Results declared at the end of Part 2 at E-113 following all team evaluations."
+                }
               ].map((item, idx) => (
                 <div key={idx} className="flex items-start gap-3 pb-3.5 border-b border-[#d9c8f3]/50 last:border-none last:pb-0">
                   <div className="w-2.5 h-2.5 rounded-full bg-[#6d28d9] mt-1.5 shrink-0" />
@@ -2499,6 +2545,13 @@ export default function IdeathonRegistration() {
                   </div>
                 </div>
               ))}
+            </div>
+
+            <div className="p-4 rounded-2xl bg-white/85 border border-[#d9c8f3] flex items-start gap-2.5 shadow-sm">
+              <Info className="w-[18px] h-[18px] text-[#6d28d9] shrink-0 mt-0.5" strokeWidth={1.75} />
+              <p className="text-xs sm:text-sm text-[#625875] leading-relaxed">
+                Classes run in two sessions (<strong className="text-[#281b3c]">8:00 AM–1:00 PM</strong> and <strong className="text-[#281b3c]">1:50–6:50 PM</strong>). Attend the part outside your class hours so you don&apos;t miss classes.
+              </p>
             </div>
 
             <div className="h-4 shrink-0" aria-hidden="true" />
