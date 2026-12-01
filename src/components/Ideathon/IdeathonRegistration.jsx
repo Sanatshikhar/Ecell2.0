@@ -1,10 +1,55 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import PocketBase from "pocketbase";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  BadgeCheck,
+  BookOpen,
+  Calendar,
+  CalendarDays,
+  CheckCircle2,
+  ChevronDown,
+  ClipboardList,
+  Clock,
+  Code2,
+  Compass,
+  Cpu,
+  Flag,
+  GitBranch,
+  Globe,
+  GraduationCap,
+  HeartPulse,
+  Home,
+  IdCard,
+  Info,
+  Leaf,
+  Lightbulb,
+  Link2,
+  Loader2,
+  Lock,
+  Mail,
+  MapPin,
+  Phone,
+  Plus,
+  Rocket,
+  ShieldCheck,
+  Sparkles,
+  Ticket,
+  Trophy,
+  User,
+  Users,
+  Wallet,
+  X
+} from "lucide-react";
 import defaultPb from "../../lib/pocketbase";
 import "./IdeathonRegistration.css";
 
 const COLLECTION_NAME = process.env.REACT_APP_IDEATHON_COLLECTION || "ideathon_registrations";
+const DRAFT_STORAGE_KEY = "ecell_ideathon_draft_v1";
+
 const pb = (process.env.REACT_APP_DB_URL && process.env.REACT_APP_DB_URL.trim())
   ? new PocketBase(process.env.REACT_APP_DB_URL.trim())
   : defaultPb;
@@ -33,73 +78,50 @@ const YEAR_OPTIONS = [
   "Postgraduate / Masters"
 ];
 
+const STEP_META = [
+  { n: 1, shortLabel: "Profile", fullLabel: "Personal Information" },
+  { n: 2, shortLabel: "Team", fullLabel: "Team Formation" },
+  { n: 3, shortLabel: "Idea", fullLabel: "Project & Track" },
+  { n: 4, shortLabel: "Links", fullLabel: "Experience & Profiles" },
+  { n: 5, shortLabel: "Review", fullLabel: "Final Verification" }
+];
+
 const TRACK_CARDS = [
   {
     id: "ai-ml",
     title: "AI & Machine Learning",
     desc: "Models, Vision & Autonomous Agents",
-    icon: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-        <rect height="16" rx="2" width="16" x="4" y="4"></rect>
-        <rect height="6" width="6" x="9" y="9"></rect>
-        <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
-      </svg>
-    )
+    icon: <Cpu className="w-5 h-5" strokeWidth={1.75} />
   },
   {
     id: "fintech-web3",
     title: "FinTech & Web3",
     desc: "Payments, DeFi & Decentralized Systems",
-    icon: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-        <rect height="14" rx="2" width="20" x="2" y="5"></rect>
-        <line x1="2" x2="22" y1="10" y2="10"></line>
-      </svg>
-    )
+    icon: <Wallet className="w-5 h-5" strokeWidth={1.75} />
   },
   {
     id: "healthcare",
     title: "Digital Healthcare",
     desc: "Smart Diagnostics & Clinical Care",
-    icon: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-        <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
-      </svg>
-    )
+    icon: <HeartPulse className="w-5 h-5" strokeWidth={1.75} />
   },
   {
     id: "edtech",
     title: "Education Tech",
     desc: "Personalized Learning & Systems",
-    icon: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"></path>
-        <path d="M6 6h10M6 10h10"></path>
-      </svg>
-    )
+    icon: <BookOpen className="w-5 h-5" strokeWidth={1.75} />
   },
   {
     id: "sustainability",
     title: "Climate & Eco",
     desc: "Clean Tech & Renewable Grid Systems",
-    icon: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-        <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path>
-        <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path>
-      </svg>
-    )
+    icon: <Leaf className="w-5 h-5" strokeWidth={1.75} />
   },
   {
     id: "open-innovation",
     title: "Open Innovation",
     desc: "Cross-Disciplinary & High Social Impact",
-    icon: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="10"></circle>
-        <line x1="2" x2="22" y1="12" y2="12"></line>
-        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10z"></path>
-      </svg>
-    )
+    icon: <Globe className="w-5 h-5" strokeWidth={1.75} />
   }
 ];
 
@@ -107,58 +129,302 @@ const SUGGESTED_TECHS = [
   "Python", "React", "Node.js", "Solidity", "PyTorch", "Flutter", "FastAPI", "Docker", "TailwindCSS", "Next.js"
 ];
 
+const INITIAL_FORM_DATA = {
+  // Step 1: Personal
+  fullName: "",
+  email: "",
+  phone: "",
+  college: "ITER, Siksha 'O' Anusandhan",
+  studentId: "",
+  branch: "",
+  yearOfStudy: "",
+
+  // Step 2: Team
+  participationType: "",
+  teamName: "",
+  teammates: [],
+
+  // Step 3: Idea
+  ideaTitle: "",
+  problemStatement: "",
+  proposedSolution: "",
+  domain: "",
+  technologies: "",
+
+  // Step 4: Experience
+  githubUrl: "",
+  linkedinUrl: "",
+  priorExperience: "",
+
+  // Step 5: Confirm
+  agreeTerms: false,
+  receiveUpdates: false
+};
+
+const INITIAL_VALIDATED_STEPS = {
+  1: false,
+  2: false,
+  3: false,
+  4: false,
+  5: false
+};
+
+const getStepErrors = (step, data) => {
+  const errs = {};
+
+  if (step === 1) {
+    if (!data.fullName.trim()) errs.fullName = "Full name is required.";
+    if (!data.email.trim()) {
+      errs.email = "Email address is required.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) {
+      errs.email = "Please enter a valid email address.";
+    }
+    if (!data.phone.trim()) {
+      errs.phone = "Phone number is required.";
+    } else if (!/^[0-9+\s-]{10,14}$/.test(data.phone.trim())) {
+      errs.phone = "Please enter a valid 10-digit phone number.";
+    }
+    if (!data.college.trim()) errs.college = "College/university name is required.";
+    if (!data.studentId.trim()) errs.studentId = "Registration / Student ID is required.";
+    if (!data.branch) errs.branch = "Please select your department/branch.";
+    if (!data.yearOfStudy) errs.yearOfStudy = "Please select your year of study.";
+  }
+
+  if (step === 2) {
+    if (!data.participationType) {
+      errs.participationType = "Please choose Solo Hacker or Team / Squad.";
+    } else if (data.participationType === "team") {
+      if (!data.teamName.trim()) errs.teamName = "Team name is required for squad participation.";
+      data.teammates.forEach((tm, idx) => {
+        if (tm.name.trim() && !tm.email.trim()) {
+          errs[`teammate_${idx}_email`] = `Teammate #${idx + 1} email is required.`;
+        } else if (tm.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(tm.email.trim())) {
+          errs[`teammate_${idx}_email`] = `Teammate #${idx + 1} email is invalid.`;
+        }
+      });
+    }
+  }
+
+  if (step === 3) {
+    if (!data.ideaTitle.trim()) errs.ideaTitle = "Project title is required.";
+    if (!data.domain) errs.domain = "Please select a hackathon track.";
+    if (!data.problemStatement.trim()) {
+      errs.problemStatement = "Please summarize the core problem statement.";
+    } else if (data.problemStatement.trim().length < 15) {
+      errs.problemStatement = "Problem statement should be at least 15 characters.";
+    }
+    if (!data.proposedSolution.trim()) {
+      errs.proposedSolution = "Please describe your proposed solution.";
+    } else if (data.proposedSolution.trim().length < 15) {
+      errs.proposedSolution = "Proposed solution should be at least 15 characters.";
+    }
+  }
+
+  if (step === 4) {
+    if (data.githubUrl.trim() && !/^https?:\/\//i.test(data.githubUrl.trim())) {
+      errs.githubUrl = "Please include http:// or https:// in the GitHub link.";
+    }
+    if (data.linkedinUrl.trim() && !/^https?:\/\//i.test(data.linkedinUrl.trim())) {
+      errs.linkedinUrl = "Please include http:// or https:// in the LinkedIn link.";
+    }
+  }
+
+  if (step === 5) {
+    if (!data.agreeTerms) {
+      errs.agreeTerms = "You must confirm that your team submission is authentic and original.";
+    }
+  }
+
+  return errs;
+};
+
+const getFieldOrderForStep = (step, data) => {
+  if (step === 1) return ["fullName", "email", "phone", "studentId", "branch", "yearOfStudy"];
+  if (step === 2) {
+    const teammateKeys = data.teammates.map((_, idx) => `teammate_${idx}_email`);
+    return ["participationType", "teamName", ...teammateKeys];
+  }
+  if (step === 3) return ["ideaTitle", "domain", "problemStatement", "proposedSolution"];
+  if (step === 4) return ["githubUrl", "linkedinUrl"];
+  if (step === 5) return ["agreeTerms"];
+  return [];
+};
+
+const getErrorTargetId = (errorKey) => {
+  if (errorKey === "yearOfStudy") return "yearOfStudy-group";
+  if (errorKey === "participationType") return "participationType-group";
+  if (errorKey === "domain") return "domain-group";
+  return errorKey;
+};
+
+const hasDraftContent = (data) => {
+  return Boolean(
+    data.fullName ||
+    data.email ||
+    data.phone ||
+    data.studentId ||
+    data.branch ||
+    data.yearOfStudy ||
+    data.participationType ||
+    data.teamName ||
+    data.teammates.length > 0 ||
+    data.ideaTitle ||
+    data.problemStatement ||
+    data.proposedSolution ||
+    data.domain ||
+    data.technologies ||
+    data.githubUrl ||
+    data.linkedinUrl ||
+    data.priorExperience ||
+    data.agreeTerms ||
+    data.receiveUpdates
+  );
+};
+
+const getInitials = (fullName) => {
+  const words = (fullName || "").trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "NA";
+  if (words.length === 1) return words[0].substring(0, 2).toUpperCase();
+  return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+};
+
+const loadDraftFromStorage = () => {
+  try {
+    const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || !parsed.formData) return null;
+    return {
+      formData: {
+        ...INITIAL_FORM_DATA,
+        ...parsed.formData,
+        teammates: Array.isArray(parsed.formData.teammates) ? parsed.formData.teammates : []
+      },
+      validatedSteps: {
+        ...INITIAL_VALIDATED_STEPS,
+        ...(parsed.validatedSteps || {})
+      },
+      currentStep: typeof parsed.currentStep === "number" && parsed.currentStep >= 1 && parsed.currentStep <= 5
+        ? parsed.currentStep
+        : 1
+    };
+  } catch (err) {
+    return null;
+  }
+};
+
 export default function IdeathonRegistration() {
+  const savedDraft = React.useMemo(() => loadDraftFromStorage(), []);
+
   const [activeTab, setActiveTab] = useState("overview"); // "overview" | "registration" | "tracks" | "schedule"
-  const [currentStep, setCurrentStep] = useState(1);
+  const [currentStep, setCurrentStep] = useState(savedDraft ? savedDraft.currentStep : 1);
+  const [stepDirection, setStepDirection] = useState("forward");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionSuccess, setSubmissionSuccess] = useState(false);
   const [referenceId, setReferenceId] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [bannerLoaded, setBannerLoaded] = useState(false);
+  const bannerImgRef = useRef(null);
 
-  const [formData, setFormData] = useState({
-    // Step 1: Personal
-    fullName: "",
-    email: "",
-    phone: "",
-    college: "ITER, Siksha 'O' Anusandhan",
-    studentId: "",
-    branch: "",
-    yearOfStudy: "3rd Year",
-
-    // Step 2: Team
-    participationType: "team", // "team" | "individual"
-    teamName: "",
-    teammates: [
-      { name: "", email: "" }
-    ],
-
-    // Step 3: Idea
-    ideaTitle: "",
-    problemStatement: "",
-    proposedSolution: "",
-    domain: "Climate & Eco",
-    technologies: "Python, React",
-
-    // Step 4: Experience
-    githubUrl: "",
-    linkedinUrl: "",
-    priorExperience: "",
-
-    // Step 5: Confirm
-    agreeTerms: true,
-    receiveUpdates: true
-  });
-
+  const [formData, setFormData] = useState(savedDraft ? savedDraft.formData : INITIAL_FORM_DATA);
+  const [validatedSteps, setValidatedSteps] = useState(
+    savedDraft ? savedDraft.validatedSteps : INITIAL_VALIDATED_STEPS
+  );
   const [errors, setErrors] = useState({});
 
   useEffect(() => {
     const originalTitle = document.title;
     document.title = "IDEATHON 2026 | Innovation & Entrepreneurship Cell";
-    window.scrollTo({ top: 0, behavior: "smooth" });
     return () => {
       document.title = originalTitle;
     };
   }, []);
+
+  // Consistent scroll-to-top on every tab switch, step change, and submission success
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [activeTab, currentStep, submissionSuccess]);
+
+  useEffect(() => {
+    if (
+      activeTab === "overview" &&
+      bannerImgRef.current &&
+      bannerImgRef.current.complete &&
+      bannerImgRef.current.naturalWidth > 0
+    ) {
+      setBannerLoaded(true);
+    }
+  }, [activeTab]);
+
+  // Autosave draft to localStorage on every change
+  useEffect(() => {
+    try {
+      if (submissionSuccess) return;
+      if (hasDraftContent(formData)) {
+        localStorage.setItem(
+          DRAFT_STORAGE_KEY,
+          JSON.stringify({ formData, validatedSteps, currentStep })
+        );
+      } else {
+        localStorage.removeItem(DRAFT_STORAGE_KEY);
+      }
+    } catch (err) {
+      // Ignore storage quota errors
+    }
+  }, [formData, validatedSteps, currentStep, submissionSuccess]);
+
+  // Scroll reveal observer for cards with 60ms stagger
+  useEffect(() => {
+    const elements = Array.from(document.querySelectorAll(".ideathon-stitch-root [data-reveal]"));
+    if (elements.length === 0) return;
+
+    if (typeof window === "undefined" || !("IntersectionObserver" in window)) {
+      elements.forEach((el) => el.classList.add("is-visible"));
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -20px 0px" }
+    );
+
+    elements.forEach((el) => {
+      el.classList.remove("is-visible");
+      observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, [activeTab, currentStep]);
+
+  const isStepComplete = (step) => {
+    return Boolean(validatedSteps[step]) && Object.keys(getStepErrors(step, formData)).length === 0;
+  };
+
+  const focusFieldByKey = (errorKey) => {
+    const targetId = getErrorTargetId(errorKey);
+    const el = document.getElementById(targetId);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.focus({ preventScroll: true });
+    }
+  };
+
+  const clearError = (key) => {
+    if (errors[key]) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -166,14 +432,7 @@ export default function IdeathonRegistration() {
       ...prev,
       [name]: type === "checkbox" ? checked : value
     }));
-
-    if (errors[name]) {
-      setErrors((prev) => {
-        const next = { ...prev };
-        delete next[name];
-        return next;
-      });
-    }
+    clearError(name);
   };
 
   const handleTeammateChange = (index, field, value) => {
@@ -182,6 +441,7 @@ export default function IdeathonRegistration() {
       updated[index] = { ...updated[index], [field]: value };
       return { ...prev, teammates: updated };
     });
+    clearError(`teammate_${index}_email`);
   };
 
   const addTeammate = () => {
@@ -196,6 +456,13 @@ export default function IdeathonRegistration() {
     setFormData((prev) => {
       const updated = prev.teammates.filter((_, i) => i !== index);
       return { ...prev, teammates: updated };
+    });
+    setErrors((prev) => {
+      const next = { ...prev };
+      Object.keys(next).forEach((k) => {
+        if (k.startsWith("teammate_")) delete next[k];
+      });
+      return next;
     });
   };
 
@@ -213,83 +480,60 @@ export default function IdeathonRegistration() {
   };
 
   const validateStep = (step) => {
-    const errs = {};
-
-    if (step === 1) {
-      if (!formData.fullName.trim()) errs.fullName = "Full name is required.";
-      if (!formData.email.trim()) {
-        errs.email = "Email address is required.";
-      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
-        errs.email = "Please enter a valid email address.";
-      }
-      if (!formData.phone.trim()) {
-        errs.phone = "Phone number is required.";
-      } else if (!/^[0-9+\s-]{10,14}$/.test(formData.phone.trim())) {
-        errs.phone = "Please enter a valid 10-digit phone number.";
-      }
-      if (!formData.college.trim()) errs.college = "College/university name is required.";
-      if (!formData.studentId.trim()) errs.studentId = "Registration / Student ID is required.";
-      if (!formData.branch) errs.branch = "Please select your department/branch.";
-      if (!formData.yearOfStudy) errs.yearOfStudy = "Please select your year of study.";
-    }
-
-    if (step === 2) {
-      if (formData.participationType === "team") {
-        if (!formData.teamName.trim()) errs.teamName = "Team name is required for squad participation.";
-        formData.teammates.forEach((tm, idx) => {
-          if (tm.name.trim() && !tm.email.trim()) {
-            errs[`teammate_${idx}_email`] = `Teammate #${idx + 1} email is required.`;
-          } else if (tm.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(tm.email.trim())) {
-            errs[`teammate_${idx}_email`] = `Teammate #${idx + 1} email is invalid.`;
-          }
-        });
-      }
-    }
-
-    if (step === 3) {
-      if (!formData.ideaTitle.trim()) errs.ideaTitle = "Project title is required.";
-      if (!formData.problemStatement.trim()) {
-        errs.problemStatement = "Please summarize the core problem statement.";
-      } else if (formData.problemStatement.trim().length < 15) {
-        errs.problemStatement = "Problem statement should be at least 15 characters.";
-      }
-      if (!formData.proposedSolution.trim()) {
-        errs.proposedSolution = "Please describe your proposed solution.";
-      } else if (formData.proposedSolution.trim().length < 15) {
-        errs.proposedSolution = "Proposed solution should be at least 15 characters.";
-      }
-      if (!formData.domain) errs.domain = "Please select a hackathon track.";
-    }
-
-    if (step === 4) {
-      if (formData.githubUrl.trim() && !/^https?:\/\//i.test(formData.githubUrl.trim())) {
-        errs.githubUrl = "Please include http:// or https:// in the GitHub link.";
-      }
-      if (formData.linkedinUrl.trim() && !/^https?:\/\//i.test(formData.linkedinUrl.trim())) {
-        errs.linkedinUrl = "Please include http:// or https:// in the LinkedIn link.";
-      }
-    }
-
-    if (step === 5) {
-      if (!formData.agreeTerms) {
-        errs.agreeTerms = "You must confirm that your team submission is authentic and original.";
-      }
-    }
-
+    const errs = getStepErrors(step, formData);
     setErrors(errs);
-    return Object.keys(errs).length === 0;
+
+    if (Object.keys(errs).length > 0) {
+      setValidatedSteps((prev) => ({ ...prev, [step]: false }));
+      const order = getFieldOrderForStep(step, formData);
+      const firstErrorKey = order.find((key) => errs[key]) || Object.keys(errs)[0];
+      if (firstErrorKey) {
+        requestAnimationFrame(() => focusFieldByKey(firstErrorKey));
+      }
+      return false;
+    }
+
+    setValidatedSteps((prev) => ({ ...prev, [step]: true }));
+    return true;
+  };
+
+  const goToStep = (targetStep) => {
+    if (targetStep === currentStep) return;
+    setStepDirection(targetStep > currentStep ? "forward" : "backward");
+    setErrors({});
+    setCurrentStep(targetStep);
   };
 
   const goToNextStep = () => {
     if (validateStep(currentStep)) {
-      setCurrentStep((prev) => Math.min(prev + 1, 5));
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      const nextStep = Math.min(currentStep + 1, 5);
+      setStepDirection("forward");
+      setErrors({});
+      setCurrentStep(nextStep);
     }
   };
 
   const goToPrevStep = () => {
-    setCurrentStep((prev) => Math.max(prev - 1, 1));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    const prevStep = Math.max(currentStep - 1, 1);
+    setStepDirection("backward");
+    setErrors({});
+    setCurrentStep(prevStep);
+  };
+
+  const switchTab = (tab) => {
+    setErrors({});
+    setActiveTab(tab);
+  };
+
+  const handleChooseTrackFromTab = (trackTitle) => {
+    setFormData((prev) => ({ ...prev, domain: trackTitle }));
+    setErrors({});
+    const step1Ready = isStepComplete(1);
+    const step2Ready = isStepComplete(2);
+    const targetStep = step1Ready ? (step2Ready ? 3 : 2) : 1;
+    setStepDirection("forward");
+    setCurrentStep(targetStep);
+    setActiveTab("registration");
   };
 
   const handleSubmit = async (e) => {
@@ -312,7 +556,7 @@ export default function IdeathonRegistration() {
       yearOfStudy: formData.yearOfStudy,
       participationType: formData.participationType,
       teamName: formData.participationType === "team" ? formData.teamName.trim() : "Solo",
-      teammates: formData.participationType === "team" ? JSON.stringify(formData.teammates.filter(t => t.name.trim())) : "[]",
+      teammates: formData.participationType === "team" ? JSON.stringify(formData.teammates.filter((t) => t.name.trim())) : "[]",
       ideaTitle: formData.ideaTitle.trim(),
       problemStatement: formData.problemStatement.trim(),
       proposedSolution: formData.proposedSolution.trim(),
@@ -351,9 +595,14 @@ export default function IdeathonRegistration() {
       localBackups.push(submissionPayload);
       localStorage.setItem("ecell_ideathon_registrations", JSON.stringify(localBackups));
 
+      try {
+        localStorage.removeItem(DRAFT_STORAGE_KEY);
+      } catch (storageErr) {
+        // Ignore
+      }
+
       setReferenceId(generatedRef);
       setSubmissionSuccess(true);
-      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       console.error("Submission failed:", err);
       setErrorMessage("Something went wrong while submitting. Please try again or reach out to the E-Cell team.");
@@ -363,18 +612,40 @@ export default function IdeathonRegistration() {
   };
 
   const startRegistrationFromOverview = () => {
-    setActiveTab("registration");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    switchTab("registration");
   };
+
+  const canJumpToStep = (targetStep) => {
+    if (targetStep === currentStep) return false;
+    if (targetStep < currentStep) return true;
+    for (let s = 1; s < targetStep; s += 1) {
+      if (!isStepComplete(s)) return false;
+    }
+    return true;
+  };
+
+  const activeErrorEntries = Object.entries(errors);
+  const currentStepMeta = STEP_META[currentStep - 1] || STEP_META[0];
+  const namedTeammates = formData.teammates.filter((t) => t.name.trim());
+  const teamMemberCount = 1 + (formData.participationType === "team" ? namedTeammates.length : 0);
+  const selectedTechTokens = formData.technologies
+    ? formData.technologies.split(",").map((s) => s.trim()).filter(Boolean)
+    : [];
 
   return (
     <div className="ideathon-stitch-root">
       {/* Ambient Floating Bokeh and Mesh Background */}
-      <div className="ambient-decorations">
-        <div className="absolute -top-32 -left-28 w-96 h-96 rounded-full bg-gradient-to-tr from-[#6d28d9]/15 via-[#8b5cf6]/20 to-transparent blur-[85px] anim-glow" />
-        <div className="absolute top-[35%] -right-28 w-[400px] h-[400px] rounded-full bg-gradient-to-bl from-[#a855f7]/15 via-[#d9c8f3]/35 to-transparent blur-[90px] anim-glow" style={{ animationDelay: "-3s" }} />
-        <div className="absolute top-[70%] -left-20 w-80 h-80 rounded-full bg-gradient-to-br from-[#6d28d9]/10 via-[#c4b5fd]/25 to-transparent blur-[80px] anim-glow" style={{ animationDelay: "-5s" }} />
-        
+      <div className="ambient-decorations" aria-hidden="true">
+        <div className="ambient-blob ambient-blob-1 absolute -top-32 -left-28 w-96 h-96 rounded-full bg-gradient-to-tr from-[#6d28d9]/15 via-[#8b5cf6]/20 to-transparent anim-glow" />
+        <div
+          className="ambient-blob ambient-blob-2 absolute top-[35%] -right-28 w-[400px] h-[400px] rounded-full bg-gradient-to-bl from-[#a855f7]/15 via-[#d9c8f3]/35 to-transparent anim-glow"
+          style={{ animationDelay: "-3s" }}
+        />
+        <div
+          className="ambient-blob ambient-blob-3 absolute top-[70%] -left-20 w-80 h-80 rounded-full bg-gradient-to-br from-[#6d28d9]/10 via-[#c4b5fd]/25 to-transparent anim-glow"
+          style={{ animationDelay: "-5s" }}
+        />
+
         {/* Soft 3D-like Lavender Bokeh Spheres */}
         <div className="bokeh-sphere-1 anim-float-1" />
         <div className="bokeh-sphere-2 anim-float-2" />
@@ -395,8 +666,8 @@ export default function IdeathonRegistration() {
 
       {/* Top Header */}
       <header className="stitch-header">
-        <div className="stitch-header-inner">
-          <Link to="/" className="flex items-center gap-3 no-underline">
+        <div className="stitch-container stitch-header-inner">
+          <Link to="/" className="flex items-center gap-3 no-underline min-w-0 min-h-[44px]">
             <div className="w-9 h-9 rounded-xl bg-white border border-[#d9c8f3] p-1 flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
               <img
                 src={process.env.PUBLIC_URL + "/iec-logo.png"}
@@ -412,55 +683,62 @@ export default function IdeathonRegistration() {
               <span className="font-space text-[15px] leading-tight font-extrabold tracking-tight bg-gradient-to-r from-[#6d28d9] via-[#8b5cf6] to-[#6d28d9] bg-clip-text text-transparent uppercase">
                 IDEATHON
               </span>
-              <span className="text-[10px] text-[#625875] font-medium tracking-tight truncate">
+              <span className="text-xs text-[#625875] font-medium tracking-tight leading-tight break-words">
                 Innovation &amp; Entrepreneurship Cell
               </span>
             </div>
           </Link>
 
-          <div className="flex items-center gap-2">
-            <span className="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-[#ede4ff] border border-[#d9c8f3] text-[11px] font-space font-semibold text-[#6d28d9]">
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-[#ede4ff] border border-[#d9c8f3] text-xs font-space font-semibold text-[#6d28d9]">
               ITER • SOA
             </span>
             <Link
               to="/"
-              className="w-8 h-8 rounded-full bg-[#6d28d9] text-white flex items-center justify-center shadow-sm hover:opacity-90 transition-opacity"
+              className="w-11 h-11 rounded-full bg-[#6d28d9] text-white flex items-center justify-center shadow-sm hover:opacity-90 transition-opacity"
               title="Return to Home"
+              aria-label="Return to Home"
             >
-              <span className="material-symbols-outlined text-[17px]">home</span>
+              <Home className="w-[18px] h-[18px]" strokeWidth={1.75} />
             </Link>
           </div>
         </div>
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full max-w-xl mx-auto pt-20 pb-36 px-4 relative z-10 flex flex-col gap-5">
+      <main className="stitch-container stitch-main">
         {/* VIEW 1: OVERVIEW & LANDING */}
         {activeTab === "overview" && (
-          <>
+          <div key="tab-overview" className="anim-tab-panel flex flex-col gap-6">
             {/* Banner Section */}
-            <section className="w-full pt-1">
-              <div className="w-full overflow-hidden rounded-3xl border border-[#d9c8f3]/80 shadow-[0_8px_24px_rgba(109,40,217,0.08)] bg-white/70">
+            <section className="w-full pt-1 anim-hero-banner">
+              <div className="stitch-banner-frame w-full overflow-hidden rounded-3xl border border-[#d9c8f3]/80 shadow-[0_8px_24px_rgba(109,40,217,0.08)] relative">
                 <img
+                  ref={bannerImgRef}
                   src={process.env.PUBLIC_URL + "/banner.png"}
                   alt="Innovation and Entrepreneurship Cell Ideathon Banner"
-                  className="w-full h-auto object-cover block"
+                  onLoad={() => setBannerLoaded(true)}
                   onError={(e) => {
                     e.target.onerror = null;
                     e.target.src = "/banner.png";
+                    setBannerLoaded(true);
                   }}
+                  className={`w-full h-full object-cover block transition-opacity duration-300 ${
+                    bannerLoaded ? "opacity-100" : "opacity-0"
+                  }`}
                 />
               </div>
             </section>
 
             {/* Hero Lockup */}
             <section className="relative flex flex-col items-center text-center px-2 py-2">
-              <h1 className="font-syne text-[36px] sm:text-[42px] leading-[1.1] uppercase font-extrabold bg-gradient-to-br from-[#281b3c] via-[#5300b7] to-[#8b5cf6] bg-clip-text text-transparent tracking-tight">
+              <h1 className="stitch-hero-title anim-hero-title font-syne uppercase font-extrabold bg-gradient-to-br from-[#281b3c] via-[#5300b7] to-[#8b5cf6] bg-clip-text text-transparent tracking-tight">
                 IDEATHON 2026
               </h1>
-              <p className="font-space text-[16px] text-[#281b3c] font-bold tracking-tight mt-1.5 max-w-xs">
+              <p className="anim-hero-subtitle font-space text-base sm:text-lg text-[#281b3c] font-bold tracking-tight mt-2 max-w-md">
                 Transform Your Ideas Into Impact
               </p>
+<<<<<<< HEAD
               <p className="text-[13px] text-[#625875] leading-relaxed mt-1 max-w-sm">
                 Ideate, build, and pitch solutions that matter. Two-part showcase on 03.12.26 at E-113 — 5 minutes per team.
               </p>
@@ -508,6 +786,61 @@ export default function IdeathonRegistration() {
                     <span className="font-syne text-[#281b3c] font-bold text-[12.5px] leading-tight">End of Part 2</span>
                   </div>
                 </div>
+=======
+              <p className="anim-hero-desc text-sm text-[#625875] leading-relaxed mt-1.5 max-w-lg">
+                Ideate, build, and pitch solutions that matter. A 36-hour sprint for visionary thinkers and creators.
+              </p>
+            </section>
+
+            {/* Quick Info Grid: 2 -> 4 cols on lg */}
+            <section className="w-full">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                {[
+                  {
+                    label: "Event Date",
+                    value: "Coming Soon",
+                    icon: <Calendar className="w-[18px] h-[18px]" strokeWidth={1.75} />,
+                    iconColor: "text-[#6d28d9]"
+                  },
+                  {
+                    label: "Deadline",
+                    value: "Registrations Open",
+                    icon: <Clock className="w-[18px] h-[18px]" strokeWidth={1.75} />,
+                    iconColor: "text-[#8b5cf6]"
+                  },
+                  {
+                    label: "Venue",
+                    value: "Campus Auditorium",
+                    icon: <MapPin className="w-[18px] h-[18px]" strokeWidth={1.75} />,
+                    iconColor: "text-[#6d28d9]"
+                  },
+                  {
+                    label: "Host Campus",
+                    value: "ITER, SOA",
+                    icon: <GraduationCap className="w-[18px] h-[18px]" strokeWidth={1.75} />,
+                    iconColor: "text-[#8b5cf6]"
+                  }
+                ].map((info, idx) => (
+                  <div
+                    key={info.label}
+                    data-reveal
+                    style={{ "--stagger-index": idx }}
+                    className="reveal-card stitch-card stitch-card-hover p-3.5 flex items-center gap-3 min-w-0"
+                  >
+                    <div className={`w-9 h-9 rounded-xl bg-[#ede4ff] border border-[#d9c8f3]/60 flex items-center justify-center shrink-0 ${info.iconColor}`}>
+                      {info.icon}
+                    </div>
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <span className="font-space text-xs text-[#625875] uppercase tracking-wider font-semibold">
+                        {info.label}
+                      </span>
+                      <span className="font-syne text-[#281b3c] font-bold text-sm leading-snug break-words">
+                        {info.value}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+>>>>>>> 2fb82f1192b75e34d8a35d3b864f590844b66123
               </div>
 
               {/* Session Allocation & Results Callout */}
@@ -544,15 +877,15 @@ export default function IdeathonRegistration() {
             </section>
 
             {/* 5-Step Express Pathway */}
-            <section className="flex flex-col w-full mt-2">
+            <section className="flex flex-col w-full mt-1">
               <div className="flex items-end justify-between mb-3">
                 <div>
-                  <span className="font-space text-[#6d28d9] uppercase tracking-widest font-bold text-[10px]">
+                  <span className="font-space text-[#6d28d9] uppercase tracking-widest font-bold text-xs">
                     Application Blueprint
                   </span>
-                  <h3 className="font-syne text-[18px] text-[#281b3c] font-bold tracking-tight">
+                  <h2 className="font-syne text-lg sm:text-xl text-[#281b3c] font-bold tracking-tight">
                     5-Step Express Pathway
-                  </h3>
+                  </h2>
                 </div>
               </div>
 
@@ -564,149 +897,244 @@ export default function IdeathonRegistration() {
                   { step: "02", title: "Team Formation", desc: "Register solo or assemble a squad of up to 4 innovators.", num: 2 },
                   { step: "03", title: "Your Pitch", desc: "Target domain track, core problem statement & tech solution.", num: 3 },
                   { step: "04", title: "Credentials & Links", desc: "GitHub profiles, portfolio links & past project highlights.", num: 4 },
-                  { step: "05", title: "Review & Ref ID", desc: "Instant verification & generate your unique Applicant Pass.", num: 5 },
-                ].map((item) => (
-                  <div key={item.step} className="relative z-10 p-3.5 rounded-2xl bg-white/90 backdrop-blur-sm border border-[#d9c8f3] shadow-sm flex items-start gap-3.5">
+                  { step: "05", title: "Review & Ref ID", desc: "Instant verification & generate your unique Applicant Pass.", num: 5 }
+                ].map((item, idx) => (
+                  <div
+                    key={item.step}
+                    data-reveal
+                    style={{ "--stagger-index": idx }}
+                    className="reveal-card relative z-10 p-4 rounded-2xl bg-white/90 backdrop-blur-sm border border-[#d9c8f3] shadow-sm flex items-start gap-3.5"
+                  >
                     <div className="w-7 h-7 rounded-full bg-[#6d28d9] text-white flex items-center justify-center font-space text-xs font-bold shrink-0 shadow-md shadow-[#6d28d9]/25">
                       {item.num}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between">
-                        <h4 className="font-syne text-[13px] text-[#281b3c] font-bold">{item.title}</h4>
-                        <span className="font-space text-[10px] text-[#6d28d9] font-semibold uppercase tracking-wider">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <h3 className="font-syne text-sm text-[#281b3c] font-bold break-words">{item.title}</h3>
+                        <span className="font-space text-xs text-[#6d28d9] font-semibold uppercase tracking-wider shrink-0">
                           Step {item.step}
                         </span>
                       </div>
-                      <p className="text-[12px] text-[#625875] mt-0.5 leading-snug">{item.desc}</p>
+                      <p className="text-sm text-[#625875] mt-1 leading-snug break-words">{item.desc}</p>
                     </div>
                   </div>
                 ))}
               </div>
             </section>
 
-            {/* Perks Section */}
-            <section className="flex flex-col w-full mt-2">
+            {/* Perks Section: 1 -> sm:2 -> lg:3 cols */}
+            <section className="flex flex-col w-full mt-1">
               <div className="mb-3">
-                <span className="font-space text-[#6d28d9] uppercase tracking-widest font-bold text-[10px]">
+                <span className="font-space text-[#6d28d9] uppercase tracking-widest font-bold text-xs">
                   Why Join The Sprint
                 </span>
-                <h3 className="font-syne text-[18px] text-[#281b3c] font-bold tracking-tight">
+                <h2 className="font-syne text-lg sm:text-xl text-[#281b3c] font-bold tracking-tight">
                   Perks That Accelerate You
-                </h3>
+                </h2>
               </div>
 
-              <div className="space-y-3">
-                <div className="stitch-card p-4">
-                  <div className="flex items-start gap-3.5">
-                    <div className="w-10 h-10 rounded-2xl bg-[#ede4ff] border border-[#d9c8f3]/60 flex items-center justify-center text-[#6d28d9] shrink-0">
-                      <span className="material-symbols-outlined text-[22px]">psychology</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {[
+                  {
+                    title: "Direct Tech Mentorship",
+                    desc: "1-on-1 office hours with senior engineers, founders, and product designers ready to debug architecture and polish pitches.",
+                    icon: <Sparkles className="w-5 h-5" strokeWidth={1.75} />,
+                    iconColor: "text-[#6d28d9]"
+                  },
+                  {
+                    title: "Grand Pool",
+                    desc: "Cash bounties & pro developer credits for winning teams.",
+                    icon: <Trophy className="w-5 h-5" strokeWidth={1.75} />,
+                    iconColor: "text-[#6d28d9]"
+                  },
+                  {
+                    title: "Fast-Track",
+                    desc: "Direct entry to the college incubator & venture mentorship.",
+                    icon: <Rocket className="w-5 h-5" strokeWidth={1.75} />,
+                    iconColor: "text-[#8b5cf6]"
+                  }
+                ].map((perk, idx) => (
+                  <div
+                    key={perk.title}
+                    data-reveal
+                    style={{ "--stagger-index": idx }}
+                    className="reveal-card stitch-card stitch-card-hover p-4 flex flex-col gap-3 min-w-0"
+                  >
+                    <div className={`w-10 h-10 rounded-2xl bg-[#ede4ff] border border-[#d9c8f3]/60 flex items-center justify-center shrink-0 ${perk.iconColor}`}>
+                      {perk.icon}
                     </div>
-                    <div>
-                      <h4 className="font-syne text-[#281b3c] font-bold text-[14px]">Direct Tech Mentorship</h4>
-                      <p className="text-[12px] text-[#625875] mt-1 leading-relaxed">
-                        1-on-1 office hours with senior engineers, founders, and product designers ready to debug architecture and polish pitches.
+                    <div className="min-w-0">
+                      <h3 className="font-syne text-[#281b3c] font-bold text-sm break-words">{perk.title}</h3>
+                      <p className="text-sm text-[#625875] mt-1 leading-relaxed break-words">
+                        {perk.desc}
                       </p>
                     </div>
                   </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="stitch-card p-3.5 flex flex-col justify-between">
-                    <div className="w-9 h-9 rounded-xl bg-[#ede4ff] border border-[#d9c8f3]/60 flex items-center justify-center text-[#6d28d9] mb-2">
-                      <span className="material-symbols-outlined text-[20px]">emoji_events</span>
-                    </div>
-                    <div>
-                      <h5 className="font-syne text-[13px] text-[#281b3c] font-bold">Grand Pool</h5>
-                      <p className="text-[11px] text-[#625875] mt-0.5">Cash bounties &amp; pro dev credits</p>
-                    </div>
-                  </div>
-
-                  <div className="stitch-card p-3.5 flex flex-col justify-between">
-                    <div className="w-9 h-9 rounded-xl bg-[#ede4ff] border border-[#d9c8f3]/60 flex items-center justify-center text-[#8b5cf6] mb-2">
-                      <span className="material-symbols-outlined text-[20px]">rocket_launch</span>
-                    </div>
-                    <div>
-                      <h5 className="font-syne text-[13px] text-[#281b3c] font-bold">Fast-Track</h5>
-                      <p className="text-[11px] text-[#625875] mt-0.5">Direct entry to college incubator</p>
-                    </div>
-                  </div>
-                </div>
+                ))}
               </div>
             </section>
 
             {/* Motivational Quote Callout */}
-            <div className="p-3.5 rounded-2xl bg-white/80 backdrop-blur-sm border border-[#d9c8f3] flex items-center gap-3 shadow-sm mt-1">
+            <div
+              data-reveal
+              style={{ "--stagger-index": 0 }}
+              className="reveal-card p-4 rounded-2xl bg-white/85 backdrop-blur-sm border border-[#d9c8f3] flex items-center gap-3 shadow-sm"
+            >
               <div className="w-9 h-9 rounded-xl bg-[#ede4ff] flex items-center justify-center text-[#6d28d9] shrink-0">
-                <span className="material-symbols-outlined text-[20px]">tips_and_updates</span>
+                <Lightbulb className="w-[18px] h-[18px]" strokeWidth={1.75} />
               </div>
+<<<<<<< HEAD
               <p className="text-[12px] text-[#281b3c] font-medium italic leading-snug">
                 "Pitch your boldest intuition. Five minutes on stage to turn a spark into lasting impact."
+=======
+              <p className="text-sm text-[#281b3c] font-medium italic leading-snug break-words">
+                &ldquo;Code your wildest intuition. You&rsquo;re 36 hours away from launching something extraordinary.&rdquo;
+>>>>>>> 2fb82f1192b75e34d8a35d3b864f590844b66123
               </p>
             </div>
-          </>
+
+            {/* In-flow Overview CTA (never overlaps content above it) */}
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={startRegistrationFromOverview}
+                className="stitch-btn-primary w-full max-w-md mx-auto flex py-3.5 px-5 uppercase tracking-wide"
+              >
+                <span>START REGISTRATION</span>
+                <ArrowRight className="w-[18px] h-[18px]" strokeWidth={1.75} />
+              </button>
+            </div>
+
+            <div className="h-4 shrink-0" aria-hidden="true" />
+          </div>
         )}
 
         {/* VIEW 2: MULTI-STEP REGISTRATION FORM */}
         {activeTab === "registration" && (
-          <div className="flex flex-col gap-5 w-full">
-            {/* Step Progress Milestone Indicator */}
-            <div className="stitch-card p-3.5 flex items-center justify-between">
-              {[
-                { n: 1, label: "Profile" },
-                { n: 2, label: "Team" },
-                { n: 3, label: "Idea" },
-                { n: 4, label: "Links" },
-                { n: 5, label: "Review" }
-              ].map((s) => (
-                <button
-                  key={s.n}
-                  type="button"
-                  onClick={() => s.n < currentStep && setCurrentStep(s.n)}
-                  className={`flex items-center gap-1.5 transition-all bg-transparent border-none ${
-                    currentStep === s.n
-                      ? "text-[#6d28d9] font-bold"
-                      : currentStep > s.n
-                      ? "text-[#8b5cf6] font-semibold cursor-pointer"
-                      : "text-[#7b7486] font-medium"
-                  }`}
-                >
-                  <span
-                    className={`w-5 h-5 rounded-full text-[10px] font-space flex items-center justify-center font-bold ${
-                      currentStep === s.n
-                        ? "bg-[#6d28d9] text-white shadow-sm"
-                        : currentStep > s.n
-                        ? "bg-[#ede4ff] text-[#6d28d9]"
-                        : "bg-gray-100 text-gray-500"
-                    }`}
-                  >
-                    {currentStep > s.n ? "✓" : s.n}
+          <div key="tab-registration" className="anim-tab-panel flex flex-col gap-5 w-full">
+            {/* Step Progress Milestone Indicator + Animated Progress Bar */}
+            {!submissionSuccess && (
+              <div className="stitch-card p-4 flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2 sm:hidden">
+                  <span className="font-space text-xs font-bold uppercase tracking-wider text-[#6d28d9]">
+                    Step {currentStep} of 5 - {currentStepMeta.shortLabel}
                   </span>
-                  <span className="text-[11px] font-space hidden sm:inline">{s.label}</span>
-                </button>
-              ))}
-            </div>
+                  <span className="text-xs font-space font-semibold text-[#625875]">
+                    {Math.round((currentStep / 5) * 100)}%
+                  </span>
+                </div>
 
-            {/* Error Message if any */}
+                <div className="flex items-center justify-between gap-1">
+                  {STEP_META.map((s) => {
+                    const completed = isStepComplete(s.n);
+                    const allowed = canJumpToStep(s.n);
+                    return (
+                      <button
+                        key={s.n}
+                        type="button"
+                        disabled={!allowed && currentStep !== s.n}
+                        onClick={() => allowed && goToStep(s.n)}
+                        className={`stitch-touch-target flex items-center gap-1.5 px-1.5 rounded-lg transition-all bg-transparent border-none ${
+                          currentStep === s.n
+                            ? "text-[#6d28d9] font-bold"
+                            : completed
+                            ? "text-[#6d28d9] font-semibold cursor-pointer"
+                            : allowed
+                            ? "text-[#625875] font-medium cursor-pointer"
+                            : "text-[#7b7486] font-medium cursor-default opacity-80"
+                        }`}
+                      >
+                        <span
+                          className={`w-6 h-6 rounded-full text-xs font-space flex items-center justify-center font-bold shrink-0 ${
+                            currentStep === s.n
+                              ? "bg-[#6d28d9] text-white shadow-sm"
+                              : completed
+                              ? "bg-[#ede4ff] text-[#6d28d9]"
+                              : "bg-gray-100 text-gray-500"
+                          }`}
+                        >
+                          {completed ? "✓" : s.n}
+                        </span>
+                        <span className="text-xs font-space hidden sm:inline">{s.shortLabel}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div
+                  className="w-full h-1.5 rounded-full bg-[#ede4ff] overflow-hidden"
+                  role="progressbar"
+                  aria-valuenow={currentStep}
+                  aria-valuemin={1}
+                  aria-valuemax={5}
+                  aria-label="Registration step progress"
+                >
+                  <div
+                    className="stitch-progress-fill h-full rounded-full bg-[#6d28d9]"
+                    style={{ width: `${(currentStep / 5) * 100}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Global API Error Message if any */}
             {errorMessage && (
-              <div className="p-3.5 rounded-xl bg-[#ffdad6] border border-[#ffb4ab] text-[#ba1a1a] text-xs font-semibold flex items-center gap-2">
-                <span className="material-symbols-outlined text-[18px]">error</span>
+              <div
+                role="alert"
+                className="p-3.5 rounded-xl bg-[#ffdad6] border border-[#ffb4ab] text-[#ba1a1a] text-sm font-semibold flex items-center gap-2"
+              >
+                <AlertCircle className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} />
                 <span>{errorMessage}</span>
+              </div>
+            )}
+
+            {/* Validation Error Summary at top of current step */}
+            {!submissionSuccess && activeErrorEntries.length > 0 && (
+              <div
+                role="alert"
+                className="p-4 rounded-xl bg-[#ffdad6] border border-[#ffb4ab] text-[#ba1a1a] flex flex-col gap-2"
+              >
+                <div className="flex items-center gap-2 text-sm font-bold">
+                  <AlertCircle className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} />
+                  <span>
+                    Please fix {activeErrorEntries.length}{" "}
+                    {activeErrorEntries.length === 1 ? "issue" : "issues"} before continuing:
+                  </span>
+                </div>
+                <ul className="list-disc pl-5 space-y-1 text-xs font-medium m-0">
+                  {activeErrorEntries.map(([key, msg]) => (
+                    <li key={key}>
+                      <button
+                        type="button"
+                        onClick={() => focusFieldByKey(key)}
+                        className="text-left underline bg-transparent border-none p-0 text-[#ba1a1a] font-medium cursor-pointer"
+                      >
+                        {msg}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
 
             {/* STEP 1: Personal Information */}
             {currentStep === 1 && (
-              <section className="stitch-card p-5 sm:p-6 flex flex-col gap-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[#d9c8f3]/60">
+              <section
+                key={`step-1-${stepDirection}`}
+                className={`${
+                  stepDirection === "forward" ? "anim-step-forward" : "anim-step-backward"
+                } stitch-card p-5 sm:p-6 flex flex-col gap-4`}
+              >
+                <div className="flex items-center justify-between pb-3 border-b border-[#d9c8f3]/60 gap-2 flex-wrap">
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded text-[11px] font-space font-bold bg-[#ede4ff] text-[#6d28d9] border border-[#d9c8f3]">
+                    <span className="px-2 py-0.5 rounded text-xs font-space font-bold bg-[#ede4ff] text-[#6d28d9] border border-[#d9c8f3]">
                       STEP 01
                     </span>
                     <h2 className="text-base sm:text-lg font-syne font-bold text-[#281b3c]">
                       Personal Information
                     </h2>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full bg-[#6d28d9]/10 text-[10px] font-space font-bold text-[#6d28d9]">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#6d28d9]/10 text-xs font-space font-bold text-[#6d28d9]">
                     REQUIRED
                   </span>
                 </div>
@@ -717,9 +1145,7 @@ export default function IdeathonRegistration() {
                     Full Name <span className="text-[#6d28d9]">*</span>
                   </label>
                   <div className="relative flex items-center">
-                    <span className="material-symbols-outlined absolute left-3 text-[#625875] text-[18px] pointer-events-none">
-                      person
-                    </span>
+                    <User className="w-[18px] h-[18px] absolute left-3 text-[#625875] pointer-events-none" strokeWidth={1.75} />
                     <input
                       id="fullName"
                       name="fullName"
@@ -727,24 +1153,23 @@ export default function IdeathonRegistration() {
                       placeholder="e.g. Ada Lovelace"
                       value={formData.fullName}
                       onChange={handleChange}
+                      aria-invalid={Boolean(errors.fullName)}
                       className={`stitch-input with-icon ${errors.fullName ? "stitch-input-error" : ""}`}
                     />
                   </div>
-                  {errors.fullName && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.fullName}</p>}
+                  {errors.fullName && <p className="text-xs text-[#ba1a1a] mt-0.5">{errors.fullName}</p>}
                 </div>
 
                 {/* Email Address */}
                 <div className="flex flex-col gap-1.5">
-                  <div className="flex justify-between items-baseline">
+                  <div className="flex justify-between items-baseline gap-2 flex-wrap">
                     <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]" htmlFor="email">
                       College Email Address <span className="text-[#6d28d9]">*</span>
                     </label>
-                    <span className="text-[10px] text-[#625875]">University email preferred</span>
+                    <span className="text-xs text-[#625875]">University email preferred</span>
                   </div>
                   <div className="relative flex items-center">
-                    <span className="material-symbols-outlined absolute left-3 text-[#625875] text-[18px] pointer-events-none">
-                      mail
-                    </span>
+                    <Mail className="w-[18px] h-[18px] absolute left-3 text-[#625875] pointer-events-none" strokeWidth={1.75} />
                     <input
                       id="email"
                       name="email"
@@ -752,10 +1177,11 @@ export default function IdeathonRegistration() {
                       placeholder="e.g. ada@soa.ac.in"
                       value={formData.email}
                       onChange={handleChange}
+                      aria-invalid={Boolean(errors.email)}
                       className={`stitch-input with-icon ${errors.email ? "stitch-input-error" : ""}`}
                     />
                   </div>
-                  {errors.email && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.email}</p>}
+                  {errors.email && <p className="text-xs text-[#ba1a1a] mt-0.5">{errors.email}</p>}
                 </div>
 
                 {/* Phone Number */}
@@ -764,13 +1190,11 @@ export default function IdeathonRegistration() {
                     Phone Number <span className="text-[#6d28d9]">*</span>
                   </label>
                   <div className="flex items-center gap-2">
-                    <div className="bg-[#ede4ff] border border-[#d9c8f3] rounded-xl px-3 py-2 text-[#281b3c] text-xs font-space font-bold shrink-0">
+                    <div className="bg-[#ede4ff] border border-[#d9c8f3] rounded-xl px-3 min-h-[44px] flex items-center text-[#281b3c] text-xs font-space font-bold shrink-0">
                       +91
                     </div>
-                    <div className="relative flex-1 flex items-center">
-                      <span className="material-symbols-outlined absolute left-3 text-[#625875] text-[18px] pointer-events-none">
-                        call
-                      </span>
+                    <div className="relative flex-1 flex items-center min-w-0">
+                      <Phone className="w-[18px] h-[18px] absolute left-3 text-[#625875] pointer-events-none" strokeWidth={1.75} />
                       <input
                         id="phone"
                         name="phone"
@@ -778,30 +1202,31 @@ export default function IdeathonRegistration() {
                         placeholder="98765 43210"
                         value={formData.phone}
                         onChange={handleChange}
+                        aria-invalid={Boolean(errors.phone)}
                         className={`stitch-input with-icon ${errors.phone ? "stitch-input-error" : ""}`}
                       />
                     </div>
                   </div>
-                  {errors.phone && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.phone}</p>}
+                  {errors.phone && <p className="text-xs text-[#ba1a1a] mt-0.5">{errors.phone}</p>}
                 </div>
 
                 {/* College (Host Locked) */}
                 <div className="flex flex-col gap-1.5">
-                  <div className="flex justify-between items-baseline">
-                    <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]">
+                  <div className="flex justify-between items-baseline gap-2 flex-wrap">
+                    <span className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]">
                       College / Institute
-                    </label>
-                    <span className="text-[10px] text-[#6d28d9] font-space font-semibold flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[13px]">lock</span>
+                    </span>
+                    <span className="text-xs text-[#6d28d9] font-space font-semibold flex items-center gap-1">
+                      <Lock className="w-3.5 h-3.5" strokeWidth={1.75} />
                       Locked to Host Campus
                     </span>
                   </div>
-                  <div className="flex items-center justify-between bg-[#faf0ff] border border-[#d9c8f3] rounded-xl px-3.5 py-2.5 text-xs text-[#281b3c]">
-                    <div className="flex items-center gap-2 truncate">
-                      <span className="material-symbols-outlined text-[#6d28d9] text-[18px]">school</span>
-                      <span className="font-semibold truncate">ITER, Siksha 'O' Anusandhan</span>
+                  <div className="flex items-center justify-between bg-[#faf0ff] border border-[#d9c8f3] rounded-xl px-3.5 py-2.5 min-h-[44px] text-sm text-[#281b3c] gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <GraduationCap className="w-[18px] h-[18px] text-[#6d28d9] shrink-0" strokeWidth={1.75} />
+                      <span className="font-semibold break-words">ITER, Siksha &apos;O&apos; Anusandhan</span>
                     </div>
-                    <span className="material-symbols-outlined text-[#625875] text-[16px]">verified</span>
+                    <BadgeCheck className="w-[18px] h-[18px] text-[#625875] shrink-0" strokeWidth={1.75} />
                   </div>
                 </div>
 
@@ -811,9 +1236,7 @@ export default function IdeathonRegistration() {
                     Student Registration ID <span className="text-[#6d28d9]">*</span>
                   </label>
                   <div className="relative flex items-center">
-                    <span className="material-symbols-outlined absolute left-3 text-[#625875] text-[18px] pointer-events-none">
-                      badge
-                    </span>
+                    <IdCard className="w-[18px] h-[18px] absolute left-3 text-[#625875] pointer-events-none" strokeWidth={1.75} />
                     <input
                       id="studentId"
                       name="studentId"
@@ -821,10 +1244,11 @@ export default function IdeathonRegistration() {
                       placeholder="e.g. 2141019284"
                       value={formData.studentId}
                       onChange={handleChange}
+                      aria-invalid={Boolean(errors.studentId)}
                       className={`stitch-input with-icon uppercase ${errors.studentId ? "stitch-input-error" : ""}`}
                     />
                   </div>
-                  {errors.studentId && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.studentId}</p>}
+                  {errors.studentId && <p className="text-xs text-[#ba1a1a] mt-0.5">{errors.studentId}</p>}
                 </div>
 
                 {/* Department / Branch */}
@@ -832,18 +1256,15 @@ export default function IdeathonRegistration() {
                   <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]" htmlFor="branch">
                     Department / Branch <span className="text-[#6d28d9]">*</span>
                   </label>
-                  <div className="relative flex items-center">
-                    <span className="material-symbols-outlined absolute left-3 text-[#625875] text-[18px] pointer-events-none">
-                      account_tree
-                    </span>
+                  <div className="stitch-dropdown relative flex items-center">
+                    <GitBranch className="w-[18px] h-[18px] absolute left-3 text-[#625875] pointer-events-none" strokeWidth={1.75} />
                     <select
                       id="branch"
                       name="branch"
                       value={formData.branch}
                       onChange={handleChange}
-                      className={`stitch-input with-icon appearance-none cursor-pointer ${
-                        errors.branch ? "stitch-input-error" : ""
-                      }`}
+                      aria-invalid={Boolean(errors.branch)}
+                      className={`stitch-input with-icon ${errors.branch ? "stitch-input-error" : ""}`}
                     >
                       <option value="">Select your academic branch</option>
                       {BRANCH_OPTIONS.map((b) => (
@@ -852,41 +1273,49 @@ export default function IdeathonRegistration() {
                         </option>
                       ))}
                     </select>
-                    <span className="material-symbols-outlined absolute right-3 text-[#625875] text-[18px] pointer-events-none">
-                      expand_more
-                    </span>
+                    <ChevronDown className="w-[18px] h-[18px] absolute right-3 text-[#625875] pointer-events-none" strokeWidth={1.75} />
                   </div>
-                  {errors.branch && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.branch}</p>}
+                  {errors.branch && <p className="text-xs text-[#ba1a1a] mt-0.5">{errors.branch}</p>}
                 </div>
 
                 {/* Year of Study */}
                 <div className="flex flex-col gap-2">
-                  <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]">
+                  <span className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]">
                     Year of Study <span className="text-[#6d28d9]">*</span>
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
+                  </span>
+                  <div
+                    id="yearOfStudy-group"
+                    tabIndex={-1}
+                    className={`grid grid-cols-2 sm:grid-cols-3 gap-2 rounded-xl outline-none ${
+                      errors.yearOfStudy ? "ring-1 ring-[#ba1a1a] p-1.5" : ""
+                    }`}
+                  >
                     {YEAR_OPTIONS.map((yr) => (
                       <button
                         key={yr}
                         type="button"
-                        onClick={() => setFormData((p) => ({ ...p, yearOfStudy: yr }))}
-                        className={`py-2 px-2 rounded-xl text-xs font-space font-semibold transition-all border ${
+                        onClick={() => {
+                          setFormData((p) => ({ ...p, yearOfStudy: yr }));
+                          clearError("yearOfStudy");
+                        }}
+                        className={`min-h-[44px] py-2 px-3 rounded-xl text-xs font-space font-semibold transition-all border cursor-pointer ${
                           formData.yearOfStudy === yr
                             ? "bg-[#6d28d9] text-white border-[#6d28d9] shadow-sm"
                             : "bg-[#fcfaff] text-[#281b3c] border-[#d9c8f3] hover:bg-[#ede4ff]"
-                        } ${yr.includes("Postgraduate") ? "col-span-2" : ""}`}
+                        } ${yr.includes("Postgraduate") ? "col-span-2 sm:col-span-2" : ""}`}
                       >
                         {yr}
                       </button>
                     ))}
                   </div>
+                  {errors.yearOfStudy && <p className="text-xs text-[#ba1a1a] mt-0.5">{errors.yearOfStudy}</p>}
                 </div>
 
                 {/* Action buttons */}
                 <div className="flex items-center justify-between pt-3 border-t border-[#d9c8f3]/60 gap-3">
                   <button
                     type="button"
-                    onClick={() => setActiveTab("overview")}
+                    onClick={() => switchTab("overview")}
                     className="stitch-btn-secondary w-1/3"
                   >
                     <span>Overview</span>
@@ -897,7 +1326,7 @@ export default function IdeathonRegistration() {
                     className="stitch-btn-primary w-2/3"
                   >
                     <span>Next: Team Formation</span>
-                    <span className="material-symbols-outlined text-[17px]">arrow_forward</span>
+                    <ArrowRight className="w-[17px] h-[17px]" strokeWidth={1.75} />
                   </button>
                 </div>
               </section>
@@ -905,85 +1334,109 @@ export default function IdeathonRegistration() {
 
             {/* STEP 2: Team Formation */}
             {currentStep === 2 && (
-              <section className="stitch-card p-5 sm:p-6 flex flex-col gap-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[#d9c8f3]/60">
+              <section
+                key={`step-2-${stepDirection}`}
+                className={`${
+                  stepDirection === "forward" ? "anim-step-forward" : "anim-step-backward"
+                } stitch-card p-5 sm:p-6 flex flex-col gap-4`}
+              >
+                <div className="flex items-center justify-between pb-3 border-b border-[#d9c8f3]/60 gap-2 flex-wrap">
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded text-[11px] font-space font-bold bg-[#ede4ff] text-[#6d28d9] border border-[#d9c8f3]">
+                    <span className="px-2 py-0.5 rounded text-xs font-space font-bold bg-[#ede4ff] text-[#6d28d9] border border-[#d9c8f3]">
                       STEP 02
                     </span>
                     <h2 className="text-base sm:text-lg font-syne font-bold text-[#281b3c]">
                       Team Formation
                     </h2>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full bg-[#ede4ff] border border-[#d9c8f3] text-[10px] font-space font-semibold text-[#6d28d9]">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#ede4ff] border border-[#d9c8f3] text-xs font-space font-semibold text-[#6d28d9]">
                     1 - 4 MEMBERS
                   </span>
                 </div>
 
                 {/* Solo vs Squad Selector Cards */}
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setFormData((p) => ({ ...p, participationType: "individual" }))}
-                    className={`p-3.5 rounded-xl border text-left transition-all flex flex-col gap-2 ${
-                      formData.participationType === "individual"
-                        ? "border-2 border-[#6d28d9] bg-[#ede4ff] shadow-sm"
-                        : "border-[#d9c8f3] bg-[#fcfaff] hover:bg-[#ede4ff]"
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]">
+                    Participation Mode <span className="text-[#6d28d9]">*</span>
+                  </span>
+                  <div
+                    id="participationType-group"
+                    tabIndex={-1}
+                    className={`grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl outline-none ${
+                      errors.participationType ? "ring-1 ring-[#ba1a1a] p-1.5" : ""
                     }`}
                   >
-                    <div className="flex items-center justify-between w-full">
-                      <div className="p-1.5 rounded-lg bg-[#6d28d9] text-white w-fit">
-                        <span className="material-symbols-outlined text-[17px]">person</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormData((p) => ({ ...p, participationType: "individual" }));
+                        clearError("participationType");
+                        clearError("teamName");
+                      }}
+                      className={`min-h-[44px] p-3.5 rounded-xl border text-left transition-all flex flex-col gap-2 cursor-pointer ${
+                        formData.participationType === "individual"
+                          ? "border-2 border-[#6d28d9] bg-[#ede4ff] shadow-sm"
+                          : "border-[#d9c8f3] bg-[#fcfaff] hover:bg-[#ede4ff]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between w-full">
+                        <div className="p-1.5 rounded-lg bg-[#6d28d9] text-white w-fit">
+                          <User className="w-[17px] h-[17px]" strokeWidth={1.75} />
+                        </div>
+                        {formData.participationType === "individual" && (
+                          <CheckCircle2 className="w-[18px] h-[18px] text-[#6d28d9]" strokeWidth={1.75} />
+                        )}
                       </div>
-                      {formData.participationType === "individual" && (
-                        <span className="material-symbols-outlined text-[#6d28d9] text-[17px]">check_circle</span>
-                      )}
-                    </div>
-                    <div>
-                      <div className="text-xs font-syne font-bold text-[#281b3c]">Solo Hacker</div>
-                      <div className="text-[10px] text-[#625875]">Compete individually</div>
-                    </div>
-                  </button>
+                      <div>
+                        <div className="text-sm font-syne font-bold text-[#281b3c]">Solo Hacker</div>
+                        <div className="text-xs text-[#625875]">Compete individually</div>
+                      </div>
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setFormData((p) => ({ ...p, participationType: "team" }))}
-                    className={`p-3.5 rounded-xl border text-left transition-all flex flex-col gap-2 ${
-                      formData.participationType === "team"
-                        ? "border-2 border-[#6d28d9] bg-[#ede4ff] shadow-sm"
-                        : "border-[#d9c8f3] bg-[#fcfaff] hover:bg-[#ede4ff]"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between w-full">
-                      <div className="p-1.5 rounded-lg bg-[#6d28d9] text-white w-fit">
-                        <span className="material-symbols-outlined text-[17px]">groups</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormData((p) => ({ ...p, participationType: "team" }));
+                        clearError("participationType");
+                      }}
+                      className={`min-h-[44px] p-3.5 rounded-xl border text-left transition-all flex flex-col gap-2 cursor-pointer ${
+                        formData.participationType === "team"
+                          ? "border-2 border-[#6d28d9] bg-[#ede4ff] shadow-sm"
+                          : "border-[#d9c8f3] bg-[#fcfaff] hover:bg-[#ede4ff]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between w-full">
+                        <div className="p-1.5 rounded-lg bg-[#6d28d9] text-white w-fit">
+                          <Users className="w-[17px] h-[17px]" strokeWidth={1.75} />
+                        </div>
+                        {formData.participationType === "team" && (
+                          <CheckCircle2 className="w-[18px] h-[18px] text-[#6d28d9]" strokeWidth={1.75} />
+                        )}
                       </div>
-                      {formData.participationType === "team" && (
-                        <span className="material-symbols-outlined text-[#6d28d9] text-[17px]">check_circle</span>
-                      )}
-                    </div>
-                    <div>
-                      <div className="text-xs font-syne font-bold text-[#6d28d9]">Team / Squad</div>
-                      <div className="text-[10px] text-[#625875]">2 to 4 collaborators</div>
-                    </div>
-                  </button>
+                      <div>
+                        <div className="text-sm font-syne font-bold text-[#6d28d9]">Team / Squad</div>
+                        <div className="text-xs text-[#625875]">2 to 4 collaborators</div>
+                      </div>
+                    </button>
+                  </div>
+                  {errors.participationType && (
+                    <p className="text-xs text-[#ba1a1a] mt-0.5">{errors.participationType}</p>
+                  )}
                 </div>
 
                 {/* Team Form Fields */}
-                {formData.participationType === "team" ? (
+                {formData.participationType === "team" && (
                   <div className="flex flex-col gap-4 mt-1">
                     {/* Team Name */}
                     <div className="flex flex-col gap-1.5">
-                      <div className="flex justify-between items-baseline">
+                      <div className="flex justify-between items-baseline gap-2 flex-wrap">
                         <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]" htmlFor="teamName">
                           Team Name <span className="text-[#6d28d9]">*</span>
                         </label>
-                        <span className="text-[10px] text-[#625875]">Visible on event roster</span>
+                        <span className="text-xs text-[#625875]">Visible on event roster</span>
                       </div>
                       <div className="relative flex items-center">
-                        <span className="material-symbols-outlined absolute left-3 text-[#625875] text-[18px] pointer-events-none">
-                          flag
-                        </span>
+                        <Flag className="w-[18px] h-[18px] absolute left-3 text-[#625875] pointer-events-none" strokeWidth={1.75} />
                         <input
                           id="teamName"
                           name="teamName"
@@ -991,62 +1444,83 @@ export default function IdeathonRegistration() {
                           placeholder="e.g. CyberFunk Crew"
                           value={formData.teamName}
                           onChange={handleChange}
+                          aria-invalid={Boolean(errors.teamName)}
                           className={`stitch-input with-icon ${errors.teamName ? "stitch-input-error" : ""}`}
                         />
                       </div>
-                      {errors.teamName && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.teamName}</p>}
+                      {errors.teamName && <p className="text-xs text-[#ba1a1a] mt-0.5">{errors.teamName}</p>}
                     </div>
 
                     {/* Teammates List */}
                     <div className="flex flex-col gap-2.5">
-                      <div className="flex justify-between items-center px-0.5">
-                        <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]">
+                      <div className="flex justify-between items-center px-0.5 gap-2 flex-wrap">
+                        <span className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]">
                           Teammates ({formData.teammates.length} Added)
-                        </label>
-                        <span className="text-[10px] text-[#625875]">Max 4 total (You + 3)</span>
+                        </span>
+                        <span className="text-xs text-[#625875]">Max 4 total (You + 3)</span>
                       </div>
 
                       {formData.teammates.map((mate, idx) => (
-                        <div key={idx} className="p-3.5 rounded-xl border border-[#d9c8f3] bg-[#fcfaff] flex flex-col gap-2.5">
+                        <div key={idx} className="p-3.5 rounded-xl border border-[#d9c8f3] bg-[#fcfaff] flex flex-col gap-3">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                              <span className="w-5 h-5 rounded-full bg-[#6d28d9] text-white text-[10px] font-space font-bold flex items-center justify-center">
+                              <span className="w-6 h-6 rounded-full bg-[#6d28d9] text-white text-xs font-space font-bold flex items-center justify-center">
                                 {idx + 1}
                               </span>
-                              <span className="text-xs font-syne font-bold text-[#281b3c]">
+                              <span className="text-sm font-syne font-bold text-[#281b3c]">
                                 Teammate #{idx + 1}
                               </span>
                             </div>
                             <button
                               type="button"
                               onClick={() => removeTeammate(idx)}
-                              className="w-6 h-6 rounded-md bg-white border border-[#d9c8f3] hover:border-[#ba1a1a] text-[#625875] hover:text-[#ba1a1a] flex items-center justify-center transition-all cursor-pointer"
+                              className="min-w-[44px] min-h-[44px] rounded-lg bg-white border border-[#d9c8f3] hover:border-[#ba1a1a] text-[#625875] hover:text-[#ba1a1a] flex items-center justify-center transition-all cursor-pointer"
                               title="Remove teammate"
+                              aria-label={`Remove Teammate #${idx + 1}`}
                             >
-                              <span className="material-symbols-outlined text-[15px]">close</span>
+                              <X className="w-4 h-4" strokeWidth={1.75} />
                             </button>
                           </div>
 
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <input
-                              type="text"
-                              placeholder="Full Name"
-                              value={mate.name}
-                              onChange={(e) => handleTeammateChange(idx, "name", e.target.value)}
-                              className="w-full bg-white border border-[#d9c8f3] rounded-lg px-3 py-2 text-xs text-[#281b3c] outline-none focus:border-[#6d28d9]"
-                            />
-                            <input
-                              type="email"
-                              placeholder="Email Address"
-                              value={mate.email}
-                              onChange={(e) => handleTeammateChange(idx, "email", e.target.value)}
-                              className={`w-full bg-white border rounded-lg px-3 py-2 text-xs text-[#281b3c] outline-none focus:border-[#6d28d9] ${
-                                errors[`teammate_${idx}_email`] ? "border-[#ba1a1a]" : "border-[#d9c8f3]"
-                              }`}
-                            />
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div className="flex flex-col gap-1">
+                              <label
+                                htmlFor={`teammate-name-${idx}`}
+                                className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]"
+                              >
+                                Full Name
+                              </label>
+                              <input
+                                id={`teammate-name-${idx}`}
+                                type="text"
+                                placeholder="e.g. Grace Hopper"
+                                value={mate.name}
+                                onChange={(e) => handleTeammateChange(idx, "name", e.target.value)}
+                                className="stitch-input"
+                              />
+                            </div>
+                            <div className="flex flex-col gap-1">
+                              <label
+                                htmlFor={`teammate_${idx}_email`}
+                                className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]"
+                              >
+                                Email Address
+                              </label>
+                              <input
+                                id={`teammate_${idx}_email`}
+                                type="email"
+                                placeholder="e.g. teammate@soa.ac.in"
+                                value={mate.email}
+                                onChange={(e) => handleTeammateChange(idx, "email", e.target.value)}
+                                aria-invalid={Boolean(errors[`teammate_${idx}_email`])}
+                                className={`stitch-input ${
+                                  errors[`teammate_${idx}_email`] ? "stitch-input-error" : ""
+                                }`}
+                              />
+                            </div>
                           </div>
                           {errors[`teammate_${idx}_email`] && (
-                            <p className="text-[10px] text-[#ba1a1a]">{errors[`teammate_${idx}_email`]}</p>
+                            <p className="text-xs text-[#ba1a1a]">{errors[`teammate_${idx}_email`]}</p>
                           )}
                         </div>
                       ))}
@@ -1055,21 +1529,23 @@ export default function IdeathonRegistration() {
                         <button
                           type="button"
                           onClick={addTeammate}
-                          className="w-full py-2.5 px-4 rounded-xl bg-white border border-dashed border-[#d9c8f3] hover:border-[#6d28d9] text-[#6d28d9] font-space text-xs font-bold uppercase tracking-wider hover:bg-[#ede4ff] transition-all flex items-center justify-center gap-2 cursor-pointer"
+                          className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-white border border-dashed border-[#d9c8f3] hover:border-[#6d28d9] text-[#6d28d9] font-space text-xs font-bold uppercase tracking-wider hover:bg-[#ede4ff] transition-all flex items-center justify-center gap-2 cursor-pointer"
                         >
-                          <span className="material-symbols-outlined text-[16px]">add</span>
+                          <Plus className="w-4 h-4" strokeWidth={1.75} />
                           <span>Add Teammate #{formData.teammates.length + 1} (Optional)</span>
                         </button>
                       )}
                     </div>
                   </div>
-                ) : (
+                )}
+
+                {formData.participationType === "individual" && (
                   <div className="p-4 rounded-xl border border-[#d9c8f3] bg-[#fcfaff] text-center flex flex-col items-center gap-2 mt-1">
                     <div className="p-2 rounded-full bg-[#ede4ff] text-[#6d28d9]">
-                      <span className="material-symbols-outlined text-[20px]">person</span>
+                      <User className="w-5 h-5" strokeWidth={1.75} />
                     </div>
-                    <h3 className="text-xs font-syne font-bold text-[#281b3c]">Participating Solo</h3>
-                    <p className="text-[11px] text-[#625875] max-w-sm">
+                    <h3 className="text-sm font-syne font-bold text-[#281b3c]">Participating Solo</h3>
+                    <p className="text-sm text-[#625875] max-w-md leading-relaxed">
                       You will represent your project independently. You can also recruit or connect with other creators during orientation.
                     </p>
                   </div>
@@ -1078,12 +1554,12 @@ export default function IdeathonRegistration() {
                 {/* Step Actions */}
                 <div className="flex items-center justify-between pt-3 border-t border-[#d9c8f3]/60 gap-3">
                   <button type="button" onClick={goToPrevStep} className="stitch-btn-secondary w-1/3">
-                    <span className="material-symbols-outlined text-[17px]">arrow_back</span>
+                    <ArrowLeft className="w-[17px] h-[17px]" strokeWidth={1.75} />
                     <span>Back</span>
                   </button>
                   <button type="button" onClick={goToNextStep} className="stitch-btn-primary w-2/3">
                     <span>Next: Project &amp; Track</span>
-                    <span className="material-symbols-outlined text-[17px]">arrow_forward</span>
+                    <ArrowRight className="w-[17px] h-[17px]" strokeWidth={1.75} />
                   </button>
                 </div>
               </section>
@@ -1091,28 +1567,33 @@ export default function IdeathonRegistration() {
 
             {/* STEP 3: Project & Track Details */}
             {currentStep === 3 && (
-              <section className="stitch-card p-5 sm:p-6 flex flex-col gap-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[#d9c8f3]/60">
+              <section
+                key={`step-3-${stepDirection}`}
+                className={`${
+                  stepDirection === "forward" ? "anim-step-forward" : "anim-step-backward"
+                } stitch-card p-5 sm:p-6 flex flex-col gap-4`}
+              >
+                <div className="flex items-center justify-between pb-3 border-b border-[#d9c8f3]/60 gap-2 flex-wrap">
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded text-[11px] font-space font-bold bg-[#ede4ff] text-[#6d28d9] border border-[#d9c8f3]">
+                    <span className="px-2 py-0.5 rounded text-xs font-space font-bold bg-[#ede4ff] text-[#6d28d9] border border-[#d9c8f3]">
                       STEP 03
                     </span>
                     <h2 className="text-base sm:text-lg font-syne font-bold text-[#281b3c]">
                       Project &amp; Track
                     </h2>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full bg-[#6d28d9]/10 text-[10px] font-space font-bold text-[#6d28d9]">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#6d28d9]/10 text-xs font-space font-bold text-[#6d28d9]">
                     THE PITCH
                   </span>
                 </div>
 
                 {/* Project Title */}
                 <div className="flex flex-col gap-1.5">
-                  <div className="flex justify-between items-baseline">
+                  <div className="flex justify-between items-baseline gap-2 flex-wrap">
                     <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]" htmlFor="ideaTitle">
                       Project Title <span className="text-[#6d28d9]">*</span>
                     </label>
-                    <span className="text-[10px] text-[#625875]">Max 70 chars</span>
+                    <span className="text-xs text-[#625875]">Max 70 chars</span>
                   </div>
                   <input
                     id="ideaTitle"
@@ -1122,27 +1603,37 @@ export default function IdeathonRegistration() {
                     placeholder="e.g. AuraFlow - Decentralized Clean Energy Grid"
                     value={formData.ideaTitle}
                     onChange={handleChange}
+                    aria-invalid={Boolean(errors.ideaTitle)}
                     className={`stitch-input ${errors.ideaTitle ? "stitch-input-error" : ""}`}
                   />
-                  {errors.ideaTitle && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.ideaTitle}</p>}
+                  {errors.ideaTitle && <p className="text-xs text-[#ba1a1a] mt-0.5">{errors.ideaTitle}</p>}
                 </div>
 
-                {/* Track Selector */}
+                {/* Track Selector: 1 -> sm:2 -> lg:3 cols, no truncation */}
                 <div className="flex flex-col gap-2">
-                  <div className="flex justify-between items-center">
-                    <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]">
+                  <div className="flex justify-between items-center gap-2 flex-wrap">
+                    <span className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]">
                       Select Challenge Track <span className="text-[#6d28d9]">*</span>
-                    </label>
-                    <span className="text-[10px] text-[#625875]">1 Primary Track</span>
+                    </span>
+                    <span className="text-xs text-[#625875]">1 Primary Track</span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div
+                    id="domain-group"
+                    tabIndex={-1}
+                    className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 rounded-xl outline-none ${
+                      errors.domain ? "ring-1 ring-[#ba1a1a] p-1.5" : ""
+                    }`}
+                  >
                     {TRACK_CARDS.map((tr) => (
                       <button
                         key={tr.id}
                         type="button"
-                        onClick={() => setFormData((p) => ({ ...p, domain: tr.title }))}
-                        className={`track-card-btn ${formData.domain === tr.title ? "selected" : ""}`}
+                        onClick={() => {
+                          setFormData((p) => ({ ...p, domain: tr.title }));
+                          clearError("domain");
+                        }}
+                        className={`track-card-btn stitch-card-hover min-w-0 ${formData.domain === tr.title ? "selected" : ""}`}
                       >
                         <div
                           className={`p-1.5 rounded-lg shrink-0 ${
@@ -1151,27 +1642,31 @@ export default function IdeathonRegistration() {
                         >
                           {tr.icon}
                         </div>
-                        <div className="min-w-0">
-                          <div className={`text-xs font-syne font-bold truncate ${
-                            formData.domain === tr.title ? "text-[#6d28d9]" : "text-[#281b3c]"
-                          }`}>
+                        <div className="min-w-0 flex-1">
+                          <div
+                            className={`text-sm font-syne font-bold leading-snug break-words ${
+                              formData.domain === tr.title ? "text-[#6d28d9]" : "text-[#281b3c]"
+                            }`}
+                          >
                             {tr.title}
                           </div>
-                          <div className="text-[10px] text-[#625875] truncate mt-0.5">{tr.desc}</div>
+                          <div className="text-xs text-[#625875] mt-0.5 leading-snug line-clamp-2 break-words">
+                            {tr.desc}
+                          </div>
                         </div>
                       </button>
                     ))}
                   </div>
-                  {errors.domain && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.domain}</p>}
+                  {errors.domain && <p className="text-xs text-[#ba1a1a] mt-0.5">{errors.domain}</p>}
                 </div>
 
                 {/* Problem Statement */}
                 <div className="flex flex-col gap-1.5">
-                  <div className="flex justify-between items-baseline">
+                  <div className="flex justify-between items-baseline gap-2 flex-wrap">
                     <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]" htmlFor="problemStatement">
                       Problem Statement <span className="text-[#6d28d9]">*</span>
                     </label>
-                    <span className="text-[10px] text-[#625875]">Who is impacted &amp; what fails currently</span>
+                    <span className="text-xs text-[#625875]">Who is impacted &amp; what fails currently</span>
                   </div>
                   <textarea
                     id="problemStatement"
@@ -1180,20 +1675,21 @@ export default function IdeathonRegistration() {
                     placeholder="State the core pain point, affected audience, and gaps in present alternatives..."
                     value={formData.problemStatement}
                     onChange={handleChange}
+                    aria-invalid={Boolean(errors.problemStatement)}
                     className={`stitch-input leading-relaxed ${errors.problemStatement ? "stitch-input-error" : ""}`}
                   />
                   {errors.problemStatement && (
-                    <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.problemStatement}</p>
+                    <p className="text-xs text-[#ba1a1a] mt-0.5">{errors.problemStatement}</p>
                   )}
                 </div>
 
                 {/* Proposed Solution */}
                 <div className="flex flex-col gap-1.5">
-                  <div className="flex justify-between items-baseline">
+                  <div className="flex justify-between items-baseline gap-2 flex-wrap">
                     <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]" htmlFor="proposedSolution">
                       Proposed Technical Solution <span className="text-[#6d28d9]">*</span>
                     </label>
-                    <span className="text-[10px] text-[#625875]">Core mechanism &amp; uniqueness</span>
+                    <span className="text-xs text-[#625875]">Core mechanism &amp; uniqueness</span>
                   </div>
                   <textarea
                     id="proposedSolution"
@@ -1202,30 +1698,31 @@ export default function IdeathonRegistration() {
                     placeholder="Describe how your product/solution works and what sets it apart..."
                     value={formData.proposedSolution}
                     onChange={handleChange}
+                    aria-invalid={Boolean(errors.proposedSolution)}
                     className={`stitch-input leading-relaxed ${errors.proposedSolution ? "stitch-input-error" : ""}`}
                   />
                   {errors.proposedSolution && (
-                    <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.proposedSolution}</p>
+                    <p className="text-xs text-[#ba1a1a] mt-0.5">{errors.proposedSolution}</p>
                   )}
                 </div>
 
                 {/* Tech Chips */}
                 <div className="flex flex-col gap-1.5">
-                  <div className="flex justify-between items-baseline">
-                    <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]">
+                  <div className="flex justify-between items-baseline gap-2 flex-wrap">
+                    <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]" htmlFor="technologies">
                       Technologies Planned
                     </label>
-                    <span className="text-[10px] text-[#625875]">Tap to select or type below</span>
+                    <span className="text-xs text-[#625875]">Tap to select or type below</span>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     {SUGGESTED_TECHS.map((tech) => {
-                      const selected = (formData.technologies || "").includes(tech);
+                      const selected = selectedTechTokens.includes(tech);
                       return (
                         <button
                           key={tech}
                           type="button"
                           onClick={() => toggleTechnology(tech)}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-space font-semibold transition-all border ${
+                          className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-space font-semibold transition-all border cursor-pointer ${
                             selected
                               ? "bg-[#6d28d9] text-white border-[#6d28d9]"
                               : "bg-[#fcfaff] text-[#281b3c] border-[#d9c8f3] hover:bg-[#ede4ff]"
@@ -1237,24 +1734,25 @@ export default function IdeathonRegistration() {
                     })}
                   </div>
                   <input
+                    id="technologies"
                     name="technologies"
                     type="text"
                     placeholder="Or enter custom stack (e.g. PyTorch, Rust, Solidity)"
                     value={formData.technologies}
                     onChange={handleChange}
-                    className="stitch-input text-xs mt-1"
+                    className="stitch-input mt-1"
                   />
                 </div>
 
                 {/* Step Actions */}
                 <div className="flex items-center justify-between pt-3 border-t border-[#d9c8f3]/60 gap-3">
                   <button type="button" onClick={goToPrevStep} className="stitch-btn-secondary w-1/3">
-                    <span className="material-symbols-outlined text-[17px]">arrow_back</span>
+                    <ArrowLeft className="w-[17px] h-[17px]" strokeWidth={1.75} />
                     <span>Back</span>
                   </button>
                   <button type="button" onClick={goToNextStep} className="stitch-btn-primary w-2/3">
                     <span>Next: Links &amp; Profiles</span>
-                    <span className="material-symbols-outlined text-[17px]">arrow_forward</span>
+                    <ArrowRight className="w-[17px] h-[17px]" strokeWidth={1.75} />
                   </button>
                 </div>
               </section>
@@ -1262,22 +1760,27 @@ export default function IdeathonRegistration() {
 
             {/* STEP 4: Experience & Profiles */}
             {currentStep === 4 && (
-              <section className="stitch-card p-5 sm:p-6 flex flex-col gap-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[#d9c8f3]/60">
+              <section
+                key={`step-4-${stepDirection}`}
+                className={`${
+                  stepDirection === "forward" ? "anim-step-forward" : "anim-step-backward"
+                } stitch-card p-5 sm:p-6 flex flex-col gap-4`}
+              >
+                <div className="flex items-center justify-between pb-3 border-b border-[#d9c8f3]/60 gap-2 flex-wrap">
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded text-[11px] font-space font-bold bg-[#ede4ff] text-[#6d28d9] border border-[#d9c8f3]">
+                    <span className="px-2 py-0.5 rounded text-xs font-space font-bold bg-[#ede4ff] text-[#6d28d9] border border-[#d9c8f3]">
                       STEP 04
                     </span>
                     <h2 className="text-base sm:text-lg font-syne font-bold text-[#281b3c]">
                       Experience &amp; Profiles
                     </h2>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full bg-[#ede4ff] text-[10px] font-space font-bold text-[#6d28d9]">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#ede4ff] text-xs font-space font-bold text-[#6d28d9]">
                     OPTIONAL
                   </span>
                 </div>
 
-                <p className="text-xs text-[#625875]">
+                <p className="text-sm text-[#625875] leading-relaxed">
                   Help mentors and evaluation panels understand your engineering background. First-time builders are enthusiastically supported!
                 </p>
 
@@ -1287,9 +1790,7 @@ export default function IdeathonRegistration() {
                     GitHub / GitLab URL
                   </label>
                   <div className="relative flex items-center">
-                    <span className="material-symbols-outlined absolute left-3 text-[#625875] text-[18px] pointer-events-none">
-                      code
-                    </span>
+                    <Code2 className="w-[18px] h-[18px] absolute left-3 text-[#625875] pointer-events-none" strokeWidth={1.75} />
                     <input
                       id="githubUrl"
                       name="githubUrl"
@@ -1297,10 +1798,11 @@ export default function IdeathonRegistration() {
                       placeholder="https://github.com/username"
                       value={formData.githubUrl}
                       onChange={handleChange}
+                      aria-invalid={Boolean(errors.githubUrl)}
                       className={`stitch-input with-icon ${errors.githubUrl ? "stitch-input-error" : ""}`}
                     />
                   </div>
-                  {errors.githubUrl && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.githubUrl}</p>}
+                  {errors.githubUrl && <p className="text-xs text-[#ba1a1a] mt-0.5">{errors.githubUrl}</p>}
                 </div>
 
                 {/* LinkedIn */}
@@ -1309,9 +1811,7 @@ export default function IdeathonRegistration() {
                     LinkedIn Profile
                   </label>
                   <div className="relative flex items-center">
-                    <span className="material-symbols-outlined absolute left-3 text-[#625875] text-[18px] pointer-events-none">
-                      link
-                    </span>
+                    <Link2 className="w-[18px] h-[18px] absolute left-3 text-[#625875] pointer-events-none" strokeWidth={1.75} />
                     <input
                       id="linkedinUrl"
                       name="linkedinUrl"
@@ -1319,10 +1819,11 @@ export default function IdeathonRegistration() {
                       placeholder="https://linkedin.com/in/username"
                       value={formData.linkedinUrl}
                       onChange={handleChange}
+                      aria-invalid={Boolean(errors.linkedinUrl)}
                       className={`stitch-input with-icon ${errors.linkedinUrl ? "stitch-input-error" : ""}`}
                     />
                   </div>
-                  {errors.linkedinUrl && <p className="text-[11px] text-[#ba1a1a] mt-0.5">{errors.linkedinUrl}</p>}
+                  {errors.linkedinUrl && <p className="text-xs text-[#ba1a1a] mt-0.5">{errors.linkedinUrl}</p>}
                 </div>
 
                 {/* Past Projects */}
@@ -1339,8 +1840,8 @@ export default function IdeathonRegistration() {
                     onChange={handleChange}
                     className="stitch-input leading-relaxed"
                   />
-                  <div className="flex items-center gap-1.5 text-[11px] text-[#625875] mt-1">
-                    <span className="material-symbols-outlined text-[15px] text-[#6d28d9]">info</span>
+                  <div className="flex items-center gap-1.5 text-xs text-[#625875] mt-1">
+                    <Info className="w-4 h-4 text-[#6d28d9] shrink-0" strokeWidth={1.75} />
                     <span>No prior hackathon experience is mandatory.</span>
                   </div>
                 </div>
@@ -1348,12 +1849,12 @@ export default function IdeathonRegistration() {
                 {/* Step Actions */}
                 <div className="flex items-center justify-between pt-3 border-t border-[#d9c8f3]/60 gap-3">
                   <button type="button" onClick={goToPrevStep} className="stitch-btn-secondary w-1/3">
-                    <span className="material-symbols-outlined text-[17px]">arrow_back</span>
+                    <ArrowLeft className="w-[17px] h-[17px]" strokeWidth={1.75} />
                     <span>Back</span>
                   </button>
                   <button type="button" onClick={goToNextStep} className="stitch-btn-primary w-2/3">
                     <span>Next: Review &amp; Submit</span>
-                    <span className="material-symbols-outlined text-[17px]">arrow_forward</span>
+                    <ArrowRight className="w-[17px] h-[17px]" strokeWidth={1.75} />
                   </button>
                 </div>
               </section>
@@ -1361,16 +1862,21 @@ export default function IdeathonRegistration() {
 
             {/* STEP 5: Final Verification & Pass Preview */}
             {currentStep === 5 && !submissionSuccess && (
-              <div className="flex flex-col gap-5">
-                <section className="flex flex-col gap-1">
-                  <div className="inline-flex items-center gap-1.5 self-start px-2.5 py-0.5 rounded-full bg-[#ede4ff] border border-[#d9c8f3] text-[#6d28d9]">
-                    <span className="material-symbols-outlined text-[14px]">check_circle</span>
-                    <span className="text-[10px] font-space font-bold tracking-widest uppercase">STEP 05</span>
+              <div
+                key={`step-5-${stepDirection}`}
+                className={`${
+                  stepDirection === "forward" ? "anim-step-forward" : "anim-step-backward"
+                } flex flex-col gap-5`}
+              >
+                <section className="flex flex-col gap-1.5">
+                  <div className="inline-flex items-center gap-1.5 self-start px-2.5 py-1 rounded-full bg-[#ede4ff] border border-[#d9c8f3] text-[#6d28d9]">
+                    <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    <span className="text-xs font-space font-bold tracking-widest uppercase">STEP 05</span>
                   </div>
                   <h2 className="text-xl sm:text-2xl font-syne font-bold text-[#281b3c]">
                     Final Verification
                   </h2>
-                  <p className="text-xs text-[#625875]">
+                  <p className="text-sm text-[#625875]">
                     Review all submitted credentials and project details before generating your official registration pass.
                   </p>
                 </section>
@@ -1378,21 +1884,21 @@ export default function IdeathonRegistration() {
                 {/* Official Pass Preview Ticket */}
                 <div className="stitch-card overflow-hidden shadow-card">
                   {/* Ticket Header Strip */}
-                  <div className="bg-gradient-to-r from-[#ede4ff] via-[#f7f2ff] to-[#ede4ff] px-4 py-3 border-b border-[#d9c8f3] flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-white border border-[#d9c8f3] flex items-center justify-center text-[#6d28d9] shadow-sm">
-                        <span className="material-symbols-outlined text-[18px]">confirmation_number</span>
+                  <div className="bg-gradient-to-r from-[#ede4ff] via-[#f7f2ff] to-[#ede4ff] px-4 py-3 border-b border-[#d9c8f3] flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-9 h-9 rounded-lg bg-white border border-[#d9c8f3] flex items-center justify-center text-[#6d28d9] shadow-sm shrink-0">
+                        <Ticket className="w-[18px] h-[18px]" strokeWidth={1.75} />
                       </div>
-                      <div>
-                        <span className="block text-[9px] font-space font-bold text-[#6d28d9] uppercase tracking-wider">
+                      <div className="min-w-0">
+                        <span className="block text-xs font-space font-bold text-[#6d28d9] uppercase tracking-wider">
                           OFFICIAL PARTICIPANT PASS PREVIEW
                         </span>
-                        <span className="text-xs sm:text-sm font-syne font-bold text-[#281b3c]">
+                        <span className="text-sm font-syne font-bold text-[#281b3c]">
                           IDEATHON 2026
                         </span>
                       </div>
                     </div>
-                    <span className="text-[10px] font-space font-bold text-[#6d28d9] bg-white px-2 py-0.5 rounded-full border border-[#d9c8f3] shadow-sm">
+                    <span className="text-xs font-space font-bold text-[#6d28d9] bg-white px-2.5 py-1 rounded-full border border-[#d9c8f3] shadow-sm shrink-0">
                       ITER • SOA
                     </span>
                   </div>
@@ -1400,33 +1906,36 @@ export default function IdeathonRegistration() {
                   {/* Ticket Content */}
                   <div className="p-4 flex flex-col gap-3.5">
                     {/* Lead Applicant Box */}
-                    <div className="bg-[#faf7ff] border border-[#e5d8f6] rounded-xl p-3">
+                    <div className="bg-[#faf7ff] border border-[#e5d8f6] rounded-xl p-3.5">
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-[10px] font-space font-bold uppercase tracking-wider text-[#625875] flex items-center gap-1">
-                          <span className="material-symbols-outlined text-[14px] text-[#6d28d9]">person</span>
+                        <span className="text-xs font-space font-bold uppercase tracking-wider text-[#625875] flex items-center gap-1.5">
+                          <User className="w-3.5 h-3.5 text-[#6d28d9]" strokeWidth={1.75} />
                           Lead Applicant
                         </span>
                         <button
                           type="button"
-                          onClick={() => setCurrentStep(1)}
-                          className="text-[11px] font-space font-bold text-[#6d28d9] hover:underline bg-transparent border-none cursor-pointer"
+                          onClick={() => goToStep(1)}
+                          className="min-h-[44px] px-2 text-xs font-space font-bold text-[#6d28d9] hover:underline bg-transparent border-none cursor-pointer"
                         >
                           Edit
                         </button>
                       </div>
-                      <div className="flex items-start gap-2.5">
-                        <div className="w-9 h-9 rounded-full bg-[#ede4ff] border border-[#d9c8f3] flex items-center justify-center text-[#6d28d9] font-syne font-bold text-xs shrink-0">
-                          {formData.fullName ? formData.fullName.substring(0, 2).toUpperCase() : "NA"}
+                      <div className="flex items-start gap-3">
+                        <div className="w-10 h-10 rounded-full bg-[#ede4ff] border border-[#d9c8f3] flex items-center justify-center text-[#6d28d9] font-syne font-bold text-xs shrink-0">
+                          {getInitials(formData.fullName)}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <h3 className="text-xs sm:text-sm font-syne font-bold text-[#281b3c] truncate">
+                          <h3 className="text-sm font-syne font-bold text-[#281b3c] break-words">
                             {formData.fullName || "Participant Name"}
                           </h3>
-                          <p className="text-[11px] text-[#625875] truncate mt-0.5">
-                            ID: {formData.studentId || "N/A"} • {formData.branch || "Branch"} ({formData.yearOfStudy})
+                          <p className="text-xs text-[#625875] mt-1 break-words leading-relaxed">
+                            <span>ID: {formData.studentId || "N/A"}</span>
+                            {" • "}
+                            <span>{formData.branch || "Branch"}</span>
+                            {formData.yearOfStudy ? ` (${formData.yearOfStudy})` : ""}
                           </p>
-                          <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-[#625875] mt-1.5 pt-1.5 border-t border-[#e5d8f6]">
-                            <span className="truncate">{formData.email}</span>
+                          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#625875] mt-2 pt-2 border-t border-[#e5d8f6]">
+                            <span className="break-all">{formData.email}</span>
                             <span>{formData.phone}</span>
                           </div>
                         </div>
@@ -1434,34 +1943,36 @@ export default function IdeathonRegistration() {
                     </div>
 
                     {/* Team Roster Box */}
-                    <div className="bg-[#faf7ff] border border-[#e5d8f6] rounded-xl p-3">
+                    <div className="bg-[#faf7ff] border border-[#e5d8f6] rounded-xl p-3.5">
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-[10px] font-space font-bold uppercase tracking-wider text-[#625875] flex items-center gap-1">
-                          <span className="material-symbols-outlined text-[14px] text-[#6d28d9]">groups</span>
+                        <span className="text-xs font-space font-bold uppercase tracking-wider text-[#625875] flex items-center gap-1.5">
+                          <Users className="w-3.5 h-3.5 text-[#6d28d9]" strokeWidth={1.75} />
                           {formData.participationType === "team" ? "Team / Squad Roster" : "Participation Mode"}
                         </span>
                         <button
                           type="button"
-                          onClick={() => setCurrentStep(2)}
-                          className="text-[11px] font-space font-bold text-[#6d28d9] hover:underline bg-transparent border-none cursor-pointer"
+                          onClick={() => goToStep(2)}
+                          className="min-h-[44px] px-2 text-xs font-space font-bold text-[#6d28d9] hover:underline bg-transparent border-none cursor-pointer"
                         >
                           Edit
                         </button>
                       </div>
-                      <div className="flex items-center justify-between pb-1.5">
-                        <span className="text-xs sm:text-sm font-syne font-bold text-[#281b3c]">
+                      <div className="flex items-center justify-between pb-1.5 gap-2 flex-wrap">
+                        <span className="text-sm font-syne font-bold text-[#281b3c] break-words">
                           {formData.participationType === "team" ? formData.teamName || "Squad" : "Solo Hacker"}
                         </span>
-                        <span className="text-[10px] font-space font-bold text-[#6d28d9] bg-[#ede4ff] border border-[#d9c8f3] px-2 py-0.5 rounded-full">
-                          {formData.participationType === "team" ? `${formData.teammates.length + 1} Hackers` : "Single"}
+                        <span className="text-xs font-space font-bold text-[#6d28d9] bg-[#ede4ff] border border-[#d9c8f3] px-2.5 py-0.5 rounded-full shrink-0">
+                          {formData.participationType === "team"
+                            ? `${teamMemberCount} ${teamMemberCount === 1 ? "Hacker" : "Hackers"}`
+                            : "Single"}
                         </span>
                       </div>
-                      {formData.participationType === "team" && formData.teammates.length > 0 && (
+                      {formData.participationType === "team" && namedTeammates.length > 0 && (
                         <div className="flex flex-col gap-1.5 pt-1">
-                          {formData.teammates.filter(t => t.name.trim()).map((t, idx) => (
-                            <div key={idx} className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#e5d8f6] text-[11px]">
-                              <span className="font-semibold text-[#281b3c]">{t.name}</span>
-                              <span className="text-[#625875] truncate max-w-[150px]">{t.email}</span>
+                          {namedTeammates.map((t, idx) => (
+                            <div key={idx} className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white border border-[#e5d8f6] text-xs flex-wrap">
+                              <span className="font-semibold text-[#281b3c] break-words">{t.name}</span>
+                              <span className="text-[#625875] break-all">{t.email}</span>
                             </div>
                           ))}
                         </div>
@@ -1469,30 +1980,30 @@ export default function IdeathonRegistration() {
                     </div>
 
                     {/* Pitch Summary Box */}
-                    <div className="bg-[#faf7ff] border border-[#e5d8f6] rounded-xl p-3">
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-[10px] font-space font-bold uppercase tracking-wider text-[#6d28d9] bg-[#ede4ff] border border-[#d9c8f3] px-2 py-0.5 rounded-full">
-                          Track: {formData.domain}
+                    <div className="bg-[#faf7ff] border border-[#e5d8f6] rounded-xl p-3.5">
+                      <div className="flex items-center justify-between mb-1.5 gap-2 flex-wrap">
+                        <span className="text-xs font-space font-bold uppercase tracking-wider text-[#6d28d9] bg-[#ede4ff] border border-[#d9c8f3] px-2.5 py-1 rounded-full">
+                          Track: {formData.domain || "Selected Track"}
                         </span>
                         <button
                           type="button"
-                          onClick={() => setCurrentStep(3)}
-                          className="text-[11px] font-space font-bold text-[#6d28d9] hover:underline bg-transparent border-none cursor-pointer"
+                          onClick={() => goToStep(3)}
+                          className="min-h-[44px] px-2 text-xs font-space font-bold text-[#6d28d9] hover:underline bg-transparent border-none cursor-pointer"
                         >
                           Edit
                         </button>
                       </div>
-                      <h4 className="text-xs sm:text-sm font-syne font-bold text-[#281b3c] mt-1">
+                      <h4 className="text-sm font-syne font-bold text-[#281b3c] mt-1 break-words">
                         {formData.ideaTitle || "Project Title"}
                       </h4>
-                      <p className="text-[11px] text-[#625875] mt-1 line-clamp-2 leading-relaxed">
+                      <p className="text-sm text-[#625875] mt-1 line-clamp-2 leading-relaxed break-words">
                         {formData.problemStatement || "Problem statement summary"}
                       </p>
-                      {formData.technologies && (
-                        <div className="flex flex-wrap gap-1 mt-2">
-                          {formData.technologies.split(",").map((tech, i) => (
-                            <span key={i} className="px-2 py-0.5 rounded bg-white border border-[#d9c8f3] text-[10px] font-space font-semibold text-[#281b3c]">
-                              {tech.trim()}
+                      {selectedTechTokens.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 mt-2.5">
+                          {selectedTechTokens.map((tech, i) => (
+                            <span key={i} className="px-2.5 py-1 rounded bg-white border border-[#d9c8f3] text-xs font-space font-semibold text-[#281b3c]">
+                              {tech}
                             </span>
                           ))}
                         </div>
@@ -1505,14 +2016,23 @@ export default function IdeathonRegistration() {
                     </div>
 
                     {/* Event Dates & Host Milestone */}
-                    <div className="grid grid-cols-2 gap-2 text-[11px]">
+                    <div className="grid grid-cols-2 gap-2 text-xs">
                       <div>
+<<<<<<< HEAD
                         <span className="font-space font-bold uppercase text-[9px] text-[#625875]">Date &amp; Format</span>
                         <div className="font-syne font-bold text-[#281b3c] mt-0.5">03.12.26 • Two parts (5 min)</div>
                       </div>
                       <div className="text-right">
                         <span className="font-space font-bold uppercase text-[9px] text-[#625875]">Venue</span>
                         <div className="font-syne font-bold text-[#6d28d9] mt-0.5">E-113, ITER SOA</div>
+=======
+                        <span className="font-space font-bold uppercase text-xs text-[#625875]">Timeline</span>
+                        <div className="font-syne font-bold text-sm text-[#281b3c] mt-0.5">36-Hour Sprint</div>
+                      </div>
+                      <div className="text-right">
+                        <span className="font-space font-bold uppercase text-xs text-[#625875]">Venue</span>
+                        <div className="font-syne font-bold text-sm text-[#6d28d9] mt-0.5">ITER, SOA Campus</div>
+>>>>>>> 2fb82f1192b75e34d8a35d3b864f590844b66123
                       </div>
                     </div>
                   </div>
@@ -1520,38 +2040,41 @@ export default function IdeathonRegistration() {
 
                 {/* Terms and Consent Checkboxes */}
                 <div className="flex flex-col gap-2.5">
-                  <label className="flex items-start gap-3 p-3 rounded-xl bg-white border border-[#d9c8f3] shadow-sm cursor-pointer select-none">
+                  <label className="min-h-[44px] flex items-start gap-3 p-3.5 rounded-xl bg-white border border-[#d9c8f3] shadow-sm cursor-pointer select-none">
                     <input
+                      id="agreeTerms"
                       type="checkbox"
                       name="agreeTerms"
                       checked={formData.agreeTerms}
                       onChange={handleChange}
-                      className="mt-0.5 w-4 h-4 text-[#6d28d9] rounded border-[#d9c8f3] focus:ring-[#6d28d9]"
+                      aria-invalid={Boolean(errors.agreeTerms)}
+                      className="mt-0.5 w-5 h-5 text-[#6d28d9] rounded border-[#d9c8f3] focus:ring-[#6d28d9] shrink-0"
                     />
                     <div className="flex flex-col">
-                      <span className="text-xs font-bold text-[#281b3c] leading-tight">
+                      <span className="text-sm font-bold text-[#281b3c] leading-snug">
                         Confirm team integrity &amp; code originality <span className="text-[#6d28d9]">*</span>
                       </span>
-                      <span className="text-[11px] text-[#625875] mt-0.5 leading-snug">
+                      <span className="text-xs text-[#625875] mt-0.5 leading-snug">
                         I declare all provided affiliations, student identities, and project details are authentic under Ideathon bylaws.
                       </span>
                     </div>
                   </label>
-                  {errors.agreeTerms && <p className="text-[11px] text-[#ba1a1a]">{errors.agreeTerms}</p>}
+                  {errors.agreeTerms && <p className="text-xs text-[#ba1a1a]">{errors.agreeTerms}</p>}
 
-                  <label className="flex items-start gap-3 p-3 rounded-xl bg-white border border-[#d9c8f3] shadow-sm cursor-pointer select-none">
+                  <label className="min-h-[44px] flex items-start gap-3 p-3.5 rounded-xl bg-white border border-[#d9c8f3] shadow-sm cursor-pointer select-none">
                     <input
+                      id="receiveUpdates"
                       type="checkbox"
                       name="receiveUpdates"
                       checked={formData.receiveUpdates}
                       onChange={handleChange}
-                      className="mt-0.5 w-4 h-4 text-[#6d28d9] rounded border-[#d9c8f3] focus:ring-[#6d28d9]"
+                      className="mt-0.5 w-5 h-5 text-[#6d28d9] rounded border-[#d9c8f3] focus:ring-[#6d28d9] shrink-0"
                     />
                     <div className="flex flex-col">
-                      <span className="text-xs font-bold text-[#281b3c] leading-tight">
+                      <span className="text-sm font-bold text-[#281b3c] leading-snug">
                         Receive announcements &amp; mentorship alerts (Optional)
                       </span>
-                      <span className="text-[11px] text-[#625875] mt-0.5 leading-snug">
+                      <span className="text-xs text-[#625875] mt-0.5 leading-snug">
                         Receive sprint briefs, Discord invites, and schedule announcements directly to your inbox.
                       </span>
                     </div>
@@ -1561,7 +2084,7 @@ export default function IdeathonRegistration() {
                 {/* Submit Action */}
                 <div className="flex items-center justify-between pt-2 gap-3">
                   <button type="button" onClick={goToPrevStep} className="stitch-btn-secondary w-1/3">
-                    <span className="material-symbols-outlined text-[17px]">arrow_back</span>
+                    <ArrowLeft className="w-[17px] h-[17px]" strokeWidth={1.75} />
                     <span>Back</span>
                   </button>
                   <button
@@ -1572,13 +2095,13 @@ export default function IdeathonRegistration() {
                   >
                     {isSubmitting ? (
                       <>
-                        <span className="animate-spin material-symbols-outlined text-[17px]">progress_activity</span>
+                        <Loader2 className="w-[17px] h-[17px] animate-spin" strokeWidth={1.75} />
                         <span>Locking Pass...</span>
                       </>
                     ) : (
                       <>
                         <span>Lock In Registration</span>
-                        <span className="material-symbols-outlined text-[17px]">verified</span>
+                        <ShieldCheck className="w-[17px] h-[17px]" strokeWidth={1.75} />
                       </>
                     )}
                   </button>
@@ -1588,17 +2111,17 @@ export default function IdeathonRegistration() {
 
             {/* CONFIRMED PASS DIALOG (ON SUCCESS) */}
             {submissionSuccess && (
-              <div className="stitch-card p-6 flex flex-col items-center text-center shadow-card animate-fadeIn">
-                <div className="w-14 h-14 rounded-full bg-[#ede4ff] border border-[#d9c8f3] flex items-center justify-center text-[#6d28d9] mb-3 shadow-md">
-                  <span className="material-symbols-outlined text-[30px]">check_circle</span>
+              <div className="stitch-card p-6 flex flex-col items-center text-center shadow-card anim-tab-panel">
+                <div className="anim-success-pop w-14 h-14 rounded-full bg-[#ede4ff] border border-[#d9c8f3] flex items-center justify-center text-[#6d28d9] mb-3 shadow-md">
+                  <CheckCircle2 className="w-8 h-8" strokeWidth={1.75} />
                 </div>
-                <span className="text-[10px] font-space font-bold text-[#6d28d9] uppercase tracking-widest">
+                <span className="text-xs font-space font-bold text-[#6d28d9] uppercase tracking-widest">
                   REGISTRATION CONFIRMED
                 </span>
                 <h3 className="text-xl font-syne font-bold text-[#281b3c] mt-1">
                   Pass Locked In!
                 </h3>
-                <p className="text-xs text-[#625875] mt-1.5 max-w-sm">
+                <p className="text-sm text-[#625875] mt-1.5 max-w-md leading-relaxed">
                   Official credentials issued for{" "}
                   <strong className="text-[#281b3c]">
                     {formData.participationType === "team" ? formData.teamName : formData.fullName}
@@ -1607,8 +2130,8 @@ export default function IdeathonRegistration() {
                 </p>
 
                 {/* Pass Badge Identifier */}
-                <div className="w-full my-4 p-3.5 rounded-2xl bg-[#faf7ff] border border-[#e5d8f6] flex flex-col items-center shadow-inner">
-                  <span className="text-[10px] font-space font-bold uppercase tracking-wider text-[#625875]">
+                <div className="w-full max-w-md my-4 p-4 rounded-2xl bg-[#faf7ff] border border-[#e5d8f6] flex flex-col items-center shadow-inner">
+                  <span className="text-xs font-space font-bold uppercase tracking-wider text-[#625875]">
                     Applicant Pass ID
                   </span>
                   <span className="text-lg font-space font-extrabold text-[#6d28d9] tracking-wider mt-0.5">
@@ -1616,12 +2139,12 @@ export default function IdeathonRegistration() {
                   </span>
                 </div>
 
-                <div className="flex flex-col sm:flex-row gap-2.5 w-full mt-2">
+                <div className="flex flex-col sm:flex-row gap-2.5 w-full max-w-md mt-2">
                   <button
                     type="button"
                     onClick={() => {
                       setSubmissionSuccess(false);
-                      setActiveTab("overview");
+                      switchTab("overview");
                     }}
                     className="stitch-btn-secondary flex-1"
                   >
@@ -1633,56 +2156,64 @@ export default function IdeathonRegistration() {
                 </div>
               </div>
             )}
+
+            <div className="h-4 shrink-0" aria-hidden="true" />
           </div>
         )}
 
         {/* VIEW 3: TRACKS EXPLORER */}
         {activeTab === "tracks" && (
-          <div className="flex flex-col gap-4">
+          <div key="tab-tracks" className="anim-tab-panel flex flex-col gap-4">
             <div className="mb-1">
-              <span className="font-space text-[#6d28d9] uppercase tracking-widest font-bold text-[10px]">
+              <span className="font-space text-[#6d28d9] uppercase tracking-widest font-bold text-xs">
                 Problem Domains
               </span>
-              <h2 className="font-syne text-[22px] text-[#281b3c] font-bold tracking-tight">
+              <h2 className="font-syne text-xl sm:text-2xl text-[#281b3c] font-bold tracking-tight">
                 Challenge Tracks
               </h2>
-              <p className="text-xs text-[#625875] mt-0.5">
+              <p className="text-sm text-[#625875] mt-1">
                 Pick a track that aligns with your ambition or propose an open interdisciplinary challenge.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-3">
-              {TRACK_CARDS.map((tr) => (
-                <div key={tr.id} className="stitch-card p-4 flex items-start gap-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-[#ede4ff] border border-[#d9c8f3] text-[#6d28d9] flex items-center justify-center shrink-0">
-                    {tr.icon}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              {TRACK_CARDS.map((tr, idx) => (
+                <div
+                  key={tr.id}
+                  data-reveal
+                  style={{ "--stagger-index": idx }}
+                  className="reveal-card stitch-card stitch-card-hover p-4 flex flex-col justify-between gap-3 min-w-0"
+                >
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#ede4ff] border border-[#d9c8f3] text-[#6d28d9] flex items-center justify-center shrink-0">
+                      {tr.icon}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-syne font-bold text-sm text-[#281b3c] break-words">{tr.title}</h3>
+                      <p className="text-sm text-[#625875] mt-1 leading-snug line-clamp-2 break-words">{tr.desc}</p>
+                    </div>
                   </div>
-                  <div className="flex-1">
-                    <h3 className="font-syne font-bold text-sm text-[#281b3c]">{tr.title}</h3>
-                    <p className="text-xs text-[#625875] mt-0.5">{tr.desc}</p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFormData((p) => ({ ...p, domain: tr.title }));
-                        setActiveTab("registration");
-                        setCurrentStep(3);
-                      }}
-                      className="text-[11px] font-space font-bold text-[#6d28d9] mt-2 inline-flex items-center gap-1 hover:underline bg-transparent border-none cursor-pointer"
-                    >
-                      <span>Choose this track in registration</span>
-                      <span className="material-symbols-outlined text-[13px]">arrow_forward</span>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleChooseTrackFromTab(tr.title)}
+                    className="min-h-[44px] text-xs font-space font-bold text-[#6d28d9] inline-flex items-center gap-1.5 hover:underline bg-transparent border-none cursor-pointer self-start px-0"
+                  >
+                    <span>Choose this track in registration</span>
+                    <ArrowRight className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                  </button>
                 </div>
               ))}
             </div>
+
+            <div className="h-4 shrink-0" aria-hidden="true" />
           </div>
         )}
 
         {/* VIEW 4: SCHEDULE / TIMELINE */}
         {activeTab === "schedule" && (
-          <div className="flex flex-col gap-4">
+          <div key="tab-schedule" className="anim-tab-panel flex flex-col gap-4">
             <div className="mb-1">
+<<<<<<< HEAD
               <span className="font-space text-[#6d28d9] uppercase tracking-widest font-bold text-[10px]">
                 Run of Show • 03.12.26
               </span>
@@ -1707,6 +2238,24 @@ export default function IdeathonRegistration() {
             </div>
 
             <div className="stitch-card p-4 space-y-4">
+=======
+              <span className="font-space text-[#6d28d9] uppercase tracking-widest font-bold text-xs">
+                Run of Show
+              </span>
+              <h2 className="font-syne text-xl sm:text-2xl text-[#281b3c] font-bold tracking-tight">
+                Event Schedule
+              </h2>
+              <p className="text-sm text-[#625875] mt-1">
+                A 36-hour continuous sprint from problem breakdown to final demo stage.
+              </p>
+            </div>
+
+            <div
+              data-reveal
+              style={{ "--stagger-index": 0 }}
+              className="reveal-card stitch-card p-5 space-y-4"
+            >
+>>>>>>> 2fb82f1192b75e34d8a35d3b864f590844b66123
               {[
                 {
                   time: "03.12.26 • Part 1 (Morning)",
@@ -1724,98 +2273,91 @@ export default function IdeathonRegistration() {
                   desc: "Results declared at the end of Part 2 at E-113 following all team evaluations."
                 }
               ].map((item, idx) => (
-                <div key={idx} className="flex items-start gap-3 pb-3 border-b border-[#d9c8f3]/50 last:border-none last:pb-0">
-                  <div className="w-2.5 h-2.5 rounded-full bg-[#6d28d9] mt-1 shrink-0" />
-                  <div>
-                    <span className="text-[10px] font-space font-bold text-[#6d28d9] uppercase tracking-wider">
+                <div key={idx} className="flex items-start gap-3 pb-3.5 border-b border-[#d9c8f3]/50 last:border-none last:pb-0">
+                  <div className="w-2.5 h-2.5 rounded-full bg-[#6d28d9] mt-1.5 shrink-0" />
+                  <div className="min-w-0">
+                    <span className="text-xs font-space font-bold text-[#6d28d9] uppercase tracking-wider">
                       {item.time}
                     </span>
+<<<<<<< HEAD
                     <h4 className="font-syne font-bold text-xs text-[#281b3c] mt-0.5">{item.title}</h4>
                     <p className="text-[11px] text-[#625875] mt-0.5 leading-relaxed">{item.desc}</p>
+=======
+                    <h3 className="font-syne font-bold text-sm text-[#281b3c] mt-0.5 break-words">{item.title}</h3>
+                    <p className="text-sm text-[#625875] mt-0.5 leading-snug break-words">{item.desc}</p>
+>>>>>>> 2fb82f1192b75e34d8a35d3b864f590844b66123
                   </div>
                 </div>
               ))}
             </div>
 
+<<<<<<< HEAD
             <div className="p-3.5 rounded-2xl bg-white/85 border border-[#d9c8f3] flex items-start gap-2.5 shadow-sm">
               <span className="material-symbols-outlined text-[18px] text-[#6d28d9] shrink-0 mt-0.5">info</span>
               <p className="text-[11.5px] text-[#625875] leading-relaxed">
                 Classes run in two sessions (<strong className="text-[#281b3c]">8:00 AM–1:00 PM</strong> and <strong className="text-[#281b3c]">1:50–6:50 PM</strong>). Attend the part outside your class hours so you don't miss classes.
               </p>
             </div>
+=======
+            <div className="h-4 shrink-0" aria-hidden="true" />
+>>>>>>> 2fb82f1192b75e34d8a35d3b864f590844b66123
           </div>
         )}
       </main>
 
-      {/* STICKY BOTTOM ACTION CTA (When on Overview tab) */}
-      {activeTab === "overview" && (
-        <div className="fixed bottom-20 left-0 w-full px-4 pb-2 z-40 pointer-events-none">
-          <div className="pointer-events-auto max-w-md mx-auto">
-            <button
-              type="button"
-              onClick={startRegistrationFromOverview}
-              className="w-full flex items-center justify-center gap-2 py-3.5 px-5 rounded-2xl bg-[#6d28d9] text-white font-space text-[14px] font-bold tracking-wide uppercase shadow-[0_10px_25px_rgba(109,40,217,0.3)] hover:opacity-95 active:scale-95 transition-all text-center border-none cursor-pointer"
-            >
-              <span>START REGISTRATION</span>
-              <span className="material-symbols-outlined text-[19px]">arrow_forward</span>
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* FIXED 4-TAB BOTTOM NAVIGATION */}
-      <nav className="stitch-bottom-nav">
-        <div className="stitch-bottom-nav-inner">
+      <nav className="stitch-bottom-nav" aria-label="Ideathon Navigation">
+        <div className="stitch-container stitch-bottom-nav-inner">
           <button
             type="button"
-            onClick={() => setActiveTab("overview")}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-xl transition-colors border-none bg-transparent cursor-pointer ${
+            onClick={() => switchTab("overview")}
+            className={`stitch-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-xl transition-colors border-none bg-transparent cursor-pointer ${
               activeTab === "overview"
                 ? "text-[#6d28d9] bg-[#ede4ff] font-bold"
                 : "text-[#625875] hover:text-[#6d28d9]"
             }`}
           >
-            <span className="material-symbols-outlined text-[20px]">explore</span>
-            <span className="font-space text-[10.5px]">Overview</span>
+            <Compass className="w-5 h-5" strokeWidth={1.75} />
+            <span className="font-space text-xs">Overview</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setActiveTab("registration")}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-xl transition-colors border-none bg-transparent cursor-pointer ${
+            onClick={() => switchTab("registration")}
+            className={`stitch-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-xl transition-colors border-none bg-transparent cursor-pointer ${
               activeTab === "registration"
                 ? "text-[#6d28d9] bg-[#ede4ff] font-bold"
                 : "text-[#625875] hover:text-[#6d28d9]"
             }`}
           >
-            <span className="material-symbols-outlined text-[20px]">how_to_reg</span>
-            <span className="font-space text-[10.5px]">Register</span>
+            <ClipboardList className="w-5 h-5" strokeWidth={1.75} />
+            <span className="font-space text-xs">Register</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setActiveTab("tracks")}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-xl transition-colors border-none bg-transparent cursor-pointer ${
+            onClick={() => switchTab("tracks")}
+            className={`stitch-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-xl transition-colors border-none bg-transparent cursor-pointer ${
               activeTab === "tracks"
                 ? "text-[#6d28d9] bg-[#ede4ff] font-bold"
                 : "text-[#625875] hover:text-[#6d28d9]"
             }`}
           >
-            <span className="material-symbols-outlined text-[20px]">military_tech</span>
-            <span className="font-space text-[10.5px]">Tracks</span>
+            <Award className="w-5 h-5" strokeWidth={1.75} />
+            <span className="font-space text-xs">Tracks</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setActiveTab("schedule")}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-xl transition-colors border-none bg-transparent cursor-pointer ${
+            onClick={() => switchTab("schedule")}
+            className={`stitch-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-xl transition-colors border-none bg-transparent cursor-pointer ${
               activeTab === "schedule"
                 ? "text-[#6d28d9] bg-[#ede4ff] font-bold"
                 : "text-[#625875] hover:text-[#6d28d9]"
             }`}
           >
-            <span className="material-symbols-outlined text-[20px]">calendar_month</span>
-            <span className="font-space text-[10.5px]">Schedule</span>
+            <CalendarDays className="w-5 h-5" strokeWidth={1.75} />
+            <span className="font-space text-xs">Schedule</span>
           </button>
         </div>
       </nav>
