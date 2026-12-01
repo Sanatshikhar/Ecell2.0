@@ -502,7 +502,11 @@ const syncRegistrationPayload = async (submissionPayload) => {
     );
     return { synced: true, target: COLLECTION_NAME };
   } catch (pbErr) {
-    console.warn("PocketBase primary collection create failed across pool, trying fallback:", pbErr);
+    if (Number(pbErr?.status) !== 404) {
+      throw pbErr;
+    }
+
+    console.warn("PocketBase primary collection not found (404), trying fallback:", pbErr);
     const fallbackData = {
       name: submissionPayload.fullName,
       email: submissionPayload.email,
@@ -510,7 +514,7 @@ const syncRegistrationPayload = async (submissionPayload) => {
       college: submissionPayload.college,
       branch: submissionPayload.branch,
       team: submissionPayload.domain || "Ideathon",
-      comments: `[Ideathon Ref: ${submissionPayload.referenceId}] Team: ${submissionPayload.teamName || "Solo"}, Title: ${submissionPayload.ideaTitle}`
+      comments: `[Ideathon Ref: ${submissionPayload.referenceId}] Shift: ${submissionPayload.classShift || "N/A"}, Student ID: ${submissionPayload.studentId || "N/A"}, Year: ${submissionPayload.yearOfStudy || "N/A"}`
     };
     await executeWithFailover((client, { signal }) =>
       client.collection("registrations").create(fallbackData, {
@@ -522,17 +526,202 @@ const syncRegistrationPayload = async (submissionPayload) => {
   }
 };
 
-const queuePendingSync = (submissionPayload) => {
-  try {
-    const raw = localStorage.getItem(PENDING_SYNC_STORAGE_KEY);
-    const existing = raw ? JSON.parse(raw) : [];
-    const list = Array.isArray(existing) ? existing : [];
-    if (!list.some((item) => item && item.referenceId === submissionPayload.referenceId)) {
-      list.push(submissionPayload);
-      localStorage.setItem(PENDING_SYNC_STORAGE_KEY, JSON.stringify(list));
+const CLASS_SHIFT_OPTIONS = [
+  {
+    value: "8:00 AM to 1:00 PM",
+    label: "8:00 AM to 1:00 PM",
+    subLabel: "Morning classes • Attends Part 2 (Afternoon)"
+  },
+  {
+    value: "1:50 PM to 6:50 PM",
+    label: "1:50 PM to 6:50 PM",
+    subLabel: "Afternoon classes • Attends Part 1 (Morning)"
+  }
+];
+
+const escapeFilterValue = (value) =>
+  String(value || "").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+
+const normalizeEmail = (value) => String(value || "").trim().toLowerCase();
+
+const normalizeStudentId = (value) =>
+  String(value || "").trim().replace(/\s+/g, "").toUpperCase();
+
+const normalizePhone = (value) => {
+  const digits = String(value || "").replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.length === 12 && digits.startsWith("91")) {
+    return digits.slice(2);
+  }
+  if (digits.length === 11 && digits.startsWith("0")) {
+    return digits.slice(1);
+  }
+  return digits;
+};
+
+const extractPocketBaseFieldErrors = (err) => {
+  const fieldData = err?.data?.data || err?.response?.data || {};
+  const mapped = {};
+
+  if (fieldData && typeof fieldData === "object") {
+    if (fieldData.email) {
+      const code = fieldData.email?.code;
+      mapped.email =
+        code === "validation_not_unique"
+          ? "This email address is already registered for Ideathon 2026."
+          : fieldData.email?.message || "Invalid or duplicate email address.";
     }
+    if (fieldData.studentId || fieldData.registration_number) {
+      const target = fieldData.studentId || fieldData.registration_number;
+      const code = target?.code;
+      mapped.studentId =
+        code === "validation_not_unique"
+          ? "This student registration ID is already registered for Ideathon 2026."
+          : target?.message || "Invalid or duplicate student registration ID.";
+    }
+    if (fieldData.phone) {
+      const code = fieldData.phone?.code;
+      mapped.phone =
+        code === "validation_not_unique"
+          ? "This phone number is already registered for Ideathon 2026."
+          : fieldData.phone?.message || "Invalid or duplicate phone number.";
+    }
+    if (fieldData.classShift) {
+      mapped.classShift =
+        fieldData.classShift?.message || "Please select a valid class shift on 3rd December.";
+    }
+  }
+
+  return mapped;
+};
+
+const buildDuplicateFilter = ({ emailNorm, studentIdNorm, rawStudentId, phoneNorm, rawPhone }, isFallbackRegistrations = false) => {
+  const clauses = [];
+  const studentIdField = isFallbackRegistrations ? "registration_number" : "studentId";
+
+  if (emailNorm) {
+    clauses.push(`email ~ "${escapeFilterValue(emailNorm)}"`);
+  }
+
+  if (studentIdNorm) {
+    clauses.push(`${studentIdField} ~ "${escapeFilterValue(studentIdNorm)}"`);
+    if (rawStudentId && rawStudentId !== studentIdNorm) {
+      clauses.push(`${studentIdField} ~ "${escapeFilterValue(rawStudentId)}"`);
+    }
+  }
+
+  if (phoneNorm) {
+    clauses.push(`phone ~ "${escapeFilterValue(phoneNorm)}"`);
+    if (phoneNorm.length === 10) {
+      const spaced = `${phoneNorm.slice(0, 5)} ${phoneNorm.slice(5)}`;
+      const dashed = `${phoneNorm.slice(0, 5)}-${phoneNorm.slice(5)}`;
+      clauses.push(`phone ~ "${spaced}"`);
+      clauses.push(`phone ~ "${dashed}"`);
+    }
+    if (rawPhone && rawPhone !== phoneNorm) {
+      clauses.push(`phone ~ "${escapeFilterValue(rawPhone)}"`);
+    }
+  }
+
+  return Array.from(new Set(clauses)).join(" || ");
+};
+
+const matchDuplicateRecords = (items, { emailNorm, studentIdNorm, phoneNorm }, isFallbackRegistrations = false) => {
+  const duplicateErrors = {};
+
+  for (const record of items || []) {
+    if (!record || typeof record !== "object") continue;
+
+    if (emailNorm && normalizeEmail(record.email) === emailNorm) {
+      duplicateErrors.email = "This email address is already registered for Ideathon 2026.";
+    }
+
+    const recordStudentId = isFallbackRegistrations
+      ? record.registration_number
+      : record.studentId;
+    if (studentIdNorm && normalizeStudentId(recordStudentId) === studentIdNorm) {
+      duplicateErrors.studentId = "This student registration ID is already registered for Ideathon 2026.";
+    }
+
+    if (phoneNorm && normalizePhone(record.phone) === phoneNorm) {
+      duplicateErrors.phone = "This phone number is already registered for Ideathon 2026.";
+    }
+  }
+
+  return duplicateErrors;
+};
+
+export const checkDuplicateRegistration = async (data) => {
+  const emailNorm = normalizeEmail(data?.email);
+  const rawStudentId = String(data?.studentId || "").trim();
+  const studentIdNorm = normalizeStudentId(rawStudentId);
+  const rawPhone = String(data?.phone || "").trim();
+  const phoneNorm = normalizePhone(rawPhone);
+
+  const normalizedInputs = {
+    emailNorm,
+    studentIdNorm,
+    rawStudentId,
+    phoneNorm,
+    rawPhone
+  };
+
+  const fullFilter = buildDuplicateFilter(normalizedInputs, false);
+  if (!fullFilter) {
+    return { duplicateErrors: {}, checkFailed: false };
+  }
+
+  const queryCollection = async (collectionName, filter) =>
+    executeWithFailover((client, { signal }) =>
+      client.collection(collectionName).getList(1, 50, {
+        filter,
+        requestKey: null,
+        signal
+      })
+    );
+
+  try {
+    let result;
+    let queriedFallback = false;
+
+    try {
+      result = await queryCollection(COLLECTION_NAME, fullFilter);
+    } catch (primaryErr) {
+      const status = Number(primaryErr?.status || 0);
+
+      if (status === 400 && emailNorm) {
+        // Fallback if any secondary filter field is absent from the collection schema
+        result = await queryCollection(COLLECTION_NAME, `email ~ "${escapeFilterValue(emailNorm)}"`);
+      } else if (status === 404) {
+        queriedFallback = true;
+        const fallbackFilter = buildDuplicateFilter(normalizedInputs, true);
+        result = await queryCollection("registrations", fallbackFilter);
+      } else if (status === 403) {
+        // List rule is admin-protected; server-side unique indexes enforce duplicates on create
+        return { duplicateErrors: {}, checkFailed: false, blockedByPermission: true };
+      } else {
+        throw primaryErr;
+      }
+    }
+
+    const duplicateErrors = matchDuplicateRecords(
+      result?.items,
+      normalizedInputs,
+      queriedFallback
+    );
+
+    return { duplicateErrors, checkFailed: false };
   } catch (err) {
-    // Ignore storage quota errors
+    const status = Number(err?.status || 0);
+    if (status === 403) {
+      return { duplicateErrors: {}, checkFailed: false, blockedByPermission: true };
+    }
+    console.error("PocketBase duplicate check failed:", err);
+    return {
+      duplicateErrors: {},
+      checkFailed: true,
+      error: "Could not verify registration status with the database. Please check your internet connection and try again."
+    };
   }
 };
 
@@ -546,8 +735,21 @@ const flushPendingSyncQueue = async () => {
     const remaining = [];
     for (const payload of list) {
       try {
+        const dup = await checkDuplicateRegistration(payload);
+        if (dup.checkFailed) {
+          remaining.push(payload);
+          continue;
+        }
+        if (Object.keys(dup.duplicateErrors).length > 0) {
+          continue;
+        }
         await syncRegistrationPayload(payload);
       } catch (err) {
+        const status = Number(err?.status || 0);
+        if (status >= 400 && status < 500) {
+          // Drop permanently invalid or duplicate entries
+          continue;
+        }
         remaining.push(payload);
       }
     }
@@ -600,6 +802,7 @@ const INITIAL_FORM_DATA = {
   studentId: "",
   branch: "",
   yearOfStudy: "",
+  classShift: "",
 
   // Step 2: Confirm
   agreeTerms: false,
@@ -621,15 +824,31 @@ const getStepErrors = (step, data) => {
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) {
       errs.email = "Please enter a valid email address.";
     }
-    if (!data.phone.trim()) {
+
+    const rawPhone = String(data.phone || "").trim();
+    const normalizedPhone = normalizePhone(rawPhone);
+    if (!rawPhone) {
       errs.phone = "Phone number is required.";
-    } else if (!/^[0-9+\s-]{10,14}$/.test(data.phone.trim())) {
-      errs.phone = "Please enter a valid 10-digit phone number.";
+    } else if (!/^[0-9+\s()-]+$/.test(rawPhone) || !/^[6-9]\d{9}$/.test(normalizedPhone)) {
+      errs.phone = "Please enter a valid 10-digit Indian phone number.";
     }
+
     if (!data.college.trim()) errs.college = "College/university name is required.";
-    if (!data.studentId.trim()) errs.studentId = "Registration / Student ID is required.";
+
+    const normalizedId = normalizeStudentId(data.studentId);
+    if (!normalizedId) {
+      errs.studentId = "Registration / Student ID is required.";
+    } else if (!/^[A-Z0-9/-]{4,20}$/.test(normalizedId)) {
+      errs.studentId = "Please enter a valid Student Registration ID.";
+    }
+
     if (!data.branch) errs.branch = "Please select your department/branch.";
     if (!data.yearOfStudy) errs.yearOfStudy = "Please select your year of study.";
+    if (!data.classShift) {
+      errs.classShift = "Please select your class shift on 3rd December.";
+    } else if (!CLASS_SHIFT_OPTIONS.some((opt) => opt.value === data.classShift)) {
+      errs.classShift = "Please select a valid class shift.";
+    }
   }
 
   if (step === 2) {
@@ -642,13 +861,14 @@ const getStepErrors = (step, data) => {
 };
 
 const getFieldOrderForStep = (step) => {
-  if (step === 1) return ["fullName", "email", "phone", "studentId", "branch", "yearOfStudy"];
+  if (step === 1) return ["fullName", "email", "phone", "studentId", "branch", "yearOfStudy", "classShift"];
   if (step === 2) return ["agreeTerms"];
   return [];
 };
 
 const getErrorTargetId = (errorKey) => {
   if (errorKey === "yearOfStudy") return "yearOfStudy-group";
+  if (errorKey === "classShift") return "classShift-group";
   return errorKey;
 };
 
@@ -660,6 +880,7 @@ const hasDraftContent = (data) => {
     data.studentId ||
     data.branch ||
     data.yearOfStudy ||
+    data.classShift ||
     data.agreeTerms ||
     data.receiveUpdates
   );
@@ -678,19 +899,25 @@ const loadDraftFromStorage = () => {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || !parsed.formData) return null;
+
+    const mergedFormData = {
+      ...INITIAL_FORM_DATA,
+      ...parsed.formData
+    };
+    const isStep1Valid = Object.keys(getStepErrors(1, mergedFormData)).length === 0;
+    const parsedStep =
+      typeof parsed.currentStep === "number" && parsed.currentStep >= 1 && parsed.currentStep <= 2
+        ? parsed.currentStep
+        : 1;
+
     return {
-      formData: {
-        ...INITIAL_FORM_DATA,
-        ...parsed.formData
-      },
+      formData: mergedFormData,
       validatedSteps: {
         ...INITIAL_VALIDATED_STEPS,
-        1: Boolean(parsed.validatedSteps && parsed.validatedSteps[1]),
-        2: Boolean(parsed.validatedSteps && parsed.validatedSteps[2])
+        1: Boolean(parsed.validatedSteps && parsed.validatedSteps[1] && isStep1Valid),
+        2: Boolean(parsed.validatedSteps && parsed.validatedSteps[2] && isStep1Valid)
       },
-      currentStep: typeof parsed.currentStep === "number" && parsed.currentStep >= 1 && parsed.currentStep <= 2
-        ? parsed.currentStep
-        : 1
+      currentStep: isStep1Valid ? parsedStep : 1
     };
   } catch (err) {
     return null;
@@ -704,6 +931,7 @@ export default function IdeathonRegistration() {
   const [activeTab, setActiveTab] = useState("overview"); // "overview" | "registration"
   const [currentStep, setCurrentStep] = useState(savedDraft ? savedDraft.currentStep : 1);
   const [stepDirection, setStepDirection] = useState("forward");
+  const [isCheckingDuplicate, setIsCheckingDuplicate] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionSuccess, setSubmissionSuccess] = useState(false);
   const [referenceId, setReferenceId] = useState("");
@@ -851,6 +1079,9 @@ export default function IdeathonRegistration() {
       [name]: type === "checkbox" ? checked : value
     }));
     clearError(name);
+    if (errorMessage) {
+      setErrorMessage("");
+    }
   };
 
   const validateStep = (step) => {
@@ -872,25 +1103,63 @@ export default function IdeathonRegistration() {
   };
 
   const goToStep = (targetStep) => {
-    if (targetStep === currentStep) return;
+    if (targetStep === currentStep || isCheckingDuplicate || isSubmitting) return;
     setStepDirection(targetStep > currentStep ? "forward" : "backward");
     setErrors({});
+    setErrorMessage("");
     setCurrentStep(targetStep);
   };
 
-  const goToNextStep = () => {
-    if (validateStep(currentStep)) {
-      const nextStep = Math.min(currentStep + 1, 2);
-      setStepDirection("forward");
-      setErrors({});
-      setCurrentStep(nextStep);
+  const goToNextStep = async () => {
+    if (isCheckingDuplicate || isSubmitting) return;
+    setErrorMessage("");
+    if (!validateStep(currentStep)) return;
+
+    if (currentStep === 1) {
+      setIsCheckingDuplicate(true);
+      try {
+        const duplicateCheck = await checkDuplicateRegistration(formData);
+        if (duplicateCheck.checkFailed) {
+          setValidatedSteps((prev) => ({ ...prev, 1: false }));
+          setErrorMessage(
+            duplicateCheck.error ||
+            "Could not verify registration status with the database. Please try again."
+          );
+          return;
+        }
+
+        const dupErrors = duplicateCheck.duplicateErrors || {};
+        if (Object.keys(dupErrors).length > 0) {
+          setValidatedSteps((prev) => ({ ...prev, 1: false }));
+          setErrors(dupErrors);
+          setErrorMessage(
+            "You have already registered for Ideathon 2026. Duplicate registrations are not allowed."
+          );
+          const firstDupKey =
+            getFieldOrderForStep(1).find((key) => dupErrors[key]) || Object.keys(dupErrors)[0];
+          if (firstDupKey) {
+            requestAnimationFrame(() => focusFieldByKey(firstDupKey));
+          }
+          return;
+        }
+      } finally {
+        setIsCheckingDuplicate(false);
+      }
     }
+
+    const nextStep = Math.min(currentStep + 1, 2);
+    setStepDirection("forward");
+    setErrors({});
+    setValidatedSteps((prev) => ({ ...prev, [currentStep]: true }));
+    setCurrentStep(nextStep);
   };
 
   const goToPrevStep = () => {
+    if (isCheckingDuplicate || isSubmitting) return;
     const prevStep = Math.max(currentStep - 1, 1);
     setStepDirection("backward");
     setErrors({});
+    setErrorMessage("");
     setCurrentStep(prevStep);
   };
 
@@ -902,26 +1171,47 @@ export default function IdeathonRegistration() {
       return tab;
     });
     setErrors({});
+    setErrorMessage("");
   }, []);
 
   const handleSubmit = async (e) => {
     if (e) e.preventDefault();
+    if (isSubmitting || isCheckingDuplicate) return;
+
+    const step1Errors = getStepErrors(1, formData);
+    if (Object.keys(step1Errors).length > 0) {
+      setValidatedSteps((prev) => ({ ...prev, 1: false }));
+      setErrors(step1Errors);
+      setStepDirection("backward");
+      setCurrentStep(1);
+      const firstErrorKey =
+        getFieldOrderForStep(1).find((key) => step1Errors[key]) || Object.keys(step1Errors)[0];
+      if (firstErrorKey) {
+        setTimeout(() => focusFieldByKey(firstErrorKey), 80);
+      }
+      return;
+    }
+
     if (!validateStep(2)) return;
 
     setIsSubmitting(true);
     setErrorMessage("");
 
+    const normalizedEmail = normalizeEmail(formData.email);
+    const normalizedStudentId = normalizeStudentId(formData.studentId);
+    const normalizedPhone = normalizePhone(formData.phone);
     const generatedRef = `IDEA-2026-${Math.floor(1000 + Math.random() * 9000)}`;
 
     const submissionPayload = {
       referenceId: generatedRef,
       fullName: formData.fullName.trim(),
-      email: formData.email.trim().toLowerCase(),
-      phone: formData.phone.trim(),
+      email: normalizedEmail,
+      phone: normalizedPhone || formData.phone.trim(),
       college: formData.college.trim(),
-      studentId: formData.studentId.trim(),
+      studentId: normalizedStudentId,
       branch: formData.branch,
       yearOfStudy: formData.yearOfStudy,
+      classShift: formData.classShift,
       participationType: "random",
       teamName: "Randomly Assigned",
       teammates: "[]",
@@ -938,29 +1228,84 @@ export default function IdeathonRegistration() {
     };
 
     try {
-      try {
-        await syncRegistrationPayload(submissionPayload);
-      } catch (syncErr) {
-        console.warn("All PocketBase endpoints failed; queued submission for background sync:", syncErr);
-        queuePendingSync(submissionPayload);
+      const duplicateCheck = await checkDuplicateRegistration(formData);
+      if (duplicateCheck.checkFailed) {
+        setErrorMessage(
+          duplicateCheck.error ||
+          "Could not verify registration status with the database. Please try again."
+        );
+        return;
       }
 
-      // Local storage backup
-      const localBackups = JSON.parse(localStorage.getItem("ecell_ideathon_registrations") || "[]");
-      localBackups.push(submissionPayload);
-      localStorage.setItem("ecell_ideathon_registrations", JSON.stringify(localBackups));
+      const dupErrors = duplicateCheck.duplicateErrors || {};
+      if (Object.keys(dupErrors).length > 0) {
+        setValidatedSteps((prev) => ({ ...prev, 1: false }));
+        setErrors(dupErrors);
+        setErrorMessage(
+          "You have already registered for Ideathon 2026. Duplicate registrations are not allowed."
+        );
+        setStepDirection("backward");
+        setCurrentStep(1);
+        const firstDupKey =
+          getFieldOrderForStep(1).find((key) => dupErrors[key]) || Object.keys(dupErrors)[0];
+        if (firstDupKey) {
+          setTimeout(() => focusFieldByKey(firstDupKey), 80);
+        }
+        return;
+      }
 
+      await syncRegistrationPayload(submissionPayload);
+
+      // Local storage backup
       try {
+        const localBackups = JSON.parse(localStorage.getItem("ecell_ideathon_registrations") || "[]");
+        localBackups.push(submissionPayload);
+        localStorage.setItem("ecell_ideathon_registrations", JSON.stringify(localBackups));
         localStorage.removeItem(DRAFT_STORAGE_KEY);
       } catch (storageErr) {
-        // Ignore
+        // Ignore storage errors
       }
 
       setReferenceId(generatedRef);
       setSubmissionSuccess(true);
     } catch (err) {
       console.error("Submission failed:", err);
-      setErrorMessage("Something went wrong while submitting. Please try again or reach out to the E-Cell team.");
+      const pbFieldErrors = extractPocketBaseFieldErrors(err);
+      const step1DupKeys = ["email", "studentId", "phone"].filter((k) => pbFieldErrors[k]);
+
+      if (step1DupKeys.length > 0) {
+        setValidatedSteps((prev) => ({ ...prev, 1: false }));
+        setErrors(pbFieldErrors);
+        setErrorMessage(
+          "You have already registered for Ideathon 2026. Duplicate registrations are not allowed."
+        );
+        setStepDirection("backward");
+        setCurrentStep(1);
+        const firstKey = step1DupKeys[0];
+        setTimeout(() => focusFieldByKey(firstKey), 80);
+      } else if (Object.keys(pbFieldErrors).length > 0) {
+        setErrors(pbFieldErrors);
+        setErrorMessage(Object.values(pbFieldErrors)[0]);
+        if (pbFieldErrors.classShift) {
+          setValidatedSteps((prev) => ({ ...prev, 1: false }));
+          setStepDirection("backward");
+          setCurrentStep(1);
+          setTimeout(() => focusFieldByKey("classShift"), 80);
+        }
+      } else {
+        const msg = String(err?.data?.message || err?.message || "").toLowerCase();
+        if (msg.includes("unique") || msg.includes("already")) {
+          setErrorMessage(
+            "You have already registered for Ideathon 2026. Duplicate registrations are not allowed."
+          );
+        } else if (Number(err?.status) === 403) {
+          setErrorMessage("Registration permission error in database. Please reach out to the E-Cell team.");
+        } else {
+          setErrorMessage(
+            "Could not save registration to the database. Please check your connection and try again."
+          );
+        }
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -971,7 +1316,7 @@ export default function IdeathonRegistration() {
   }, [switchTab]);
 
   const canJumpToStep = (targetStep) => {
-    if (targetStep === currentStep) return false;
+    if (targetStep === currentStep || isCheckingDuplicate || isSubmitting) return false;
     if (targetStep < currentStep) return true;
     for (let s = 1; s < targetStep; s += 1) {
       if (!isStepComplete(s)) return false;
@@ -1248,7 +1593,7 @@ export default function IdeathonRegistration() {
                   <div className="stepper-trail-line" />
 
                   {[
-                    { step: "01", title: "Personal Information", desc: "Registration ID, Department, Academic Year & contact details.", num: 1 },
+                    { step: "01", title: "Personal Information", desc: "Registration ID, Department, Academic Year, 3rd Dec Class Shift & contact details.", num: 1 },
                     { step: "02", title: "Final Verification & Ref ID", desc: "Review details & generate your pass. Teams are assigned randomly.", num: 2 }
                   ].map((item, idx) => (
                     <div
@@ -1510,19 +1855,17 @@ export default function IdeathonRegistration() {
 
                   {/* Email Address */}
                   <div className="flex flex-col gap-1.5">
-                    <div className="flex justify-between items-baseline gap-2 flex-wrap">
-                      <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]" htmlFor="email">
-                        College Email Address <span className="text-[#6d28d9]">*</span>
-                      </label>
-                      <span className="text-xs text-[#625875]">University email preferred</span>
-                    </div>
+                    <label className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]" htmlFor="email">
+                      Email Address <span className="text-[#6d28d9]">*</span>
+                    </label>
                     <div className="relative flex items-center">
                       <Mail className="w-[18px] h-[18px] absolute left-3 text-[#625875] pointer-events-none" strokeWidth={1.75} />
                       <input
                         id="email"
                         name="email"
                         type="email"
-                        placeholder="e.g. ada@soa.ac.in"
+                        autoComplete="email"
+                        placeholder="e.g. ada@gmail.com"
                         value={formData.email}
                         onChange={handleChange}
                         aria-invalid={Boolean(errors.email)}
@@ -1644,6 +1987,7 @@ export default function IdeathonRegistration() {
                           onClick={() => {
                             setFormData((p) => ({ ...p, yearOfStudy: yr }));
                             clearError("yearOfStudy");
+                            if (errorMessage) setErrorMessage("");
                           }}
                           className={`min-h-[44px] py-2 px-3 rounded-xl text-xs font-space font-semibold transition-all border cursor-pointer ${formData.yearOfStudy === yr
                             ? "bg-[#6d28d9] text-white border-[#6d28d9] shadow-sm"
@@ -1657,21 +2001,96 @@ export default function IdeathonRegistration() {
                     {errors.yearOfStudy && <p className="text-xs text-[#ba1a1a] mt-0.5">{errors.yearOfStudy}</p>}
                   </div>
 
+                  {/* Class Shift on 3rd December */}
+                  <div className="flex flex-col gap-2">
+                    <div className="flex justify-between items-baseline gap-2 flex-wrap">
+                      <span
+                        id="classShift-label"
+                        className="text-xs font-space font-bold uppercase tracking-wider text-[#281b3c]"
+                      >
+                        Class Shift on 3rd December <span className="text-[#6d28d9]">*</span>
+                      </span>
+                      <span className="text-xs text-[#625875]">Select your class timing on 03.12.26</span>
+                    </div>
+                    <div
+                      id="classShift-group"
+                      role="radiogroup"
+                      aria-labelledby="classShift-label"
+                      aria-invalid={Boolean(errors.classShift)}
+                      tabIndex={-1}
+                      className={`grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-xl outline-none ${errors.classShift ? "ring-1 ring-[#ba1a1a] p-1.5" : ""
+                        }`}
+                    >
+                      {CLASS_SHIFT_OPTIONS.map((shift) => {
+                        const isSelected = formData.classShift === shift.value;
+                        return (
+                          <button
+                            key={shift.value}
+                            type="button"
+                            role="radio"
+                            aria-checked={isSelected}
+                            onClick={() => {
+                              setFormData((p) => ({ ...p, classShift: shift.value }));
+                              clearError("classShift");
+                              if (errorMessage) setErrorMessage("");
+                            }}
+                            className={`min-h-[56px] p-3.5 rounded-xl text-left transition-all border cursor-pointer flex items-start gap-3 ${isSelected
+                              ? "bg-[#6d28d9] text-white border-[#6d28d9] shadow-sm"
+                              : "bg-[#faf7ff] text-[#281b3c] border-[#d9c8f3] hover:bg-[#ede4ff]"
+                              }`}
+                          >
+                            <div
+                              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${isSelected
+                                ? "bg-white/15 text-white"
+                                : "bg-[#ede4ff] text-[#6d28d9] border border-[#d9c8f3]/70"
+                                }`}
+                            >
+                              <Clock className="w-4 h-4" strokeWidth={1.75} />
+                            </div>
+                            <div className="flex flex-col min-w-0 flex-1">
+                              <span className="text-xs sm:text-[13px] font-space font-bold leading-snug">
+                                {shift.label}
+                              </span>
+                              <span
+                                className={`text-[11px] mt-0.5 leading-snug ${isSelected ? "text-white/85" : "text-[#625875]"
+                                  }`}
+                              >
+                                {shift.subLabel}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {errors.classShift && <p className="text-xs text-[#ba1a1a] mt-0.5">{errors.classShift}</p>}
+                  </div>
+
                   {/* Action buttons */}
                   <div className="flex items-center justify-between pt-3 border-t border-[#d9c8f3]/60 gap-3">
                     <button
                       type="button"
+                      disabled={isCheckingDuplicate}
                       onClick={() => switchTab("overview")}
                       className="stitch-btn-secondary w-1/3"
                     >
                       <span>Overview</span>
                     </button>
                     <AnimatedButton
+                      disabled={isCheckingDuplicate}
                       onClick={goToNextStep}
                       className="w-2/3"
                     >
-                      <span>Next: Final Verification</span>
-                      <ArrowRight className="w-[17px] h-[17px]" strokeWidth={1.75} />
+                      {isCheckingDuplicate ? (
+                        <>
+                          <Loader2 className="w-[17px] h-[17px] animate-spin" strokeWidth={1.75} />
+                          <span>Checking Registration...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Next: Final Verification</span>
+                          <ArrowRight className="w-[17px] h-[17px]" strokeWidth={1.75} />
+                        </>
+                      )}
                     </AnimatedButton>
                   </div>
                 </section>
@@ -1783,13 +2202,19 @@ export default function IdeathonRegistration() {
                         <div className="w-full border-b border-dashed border-[#d9c8f3]" />
                       </div>
 
-                      {/* Event Dates & Host Milestone */}
-                      <div className="grid grid-cols-2 gap-2 text-xs">
+                      {/* Event Dates, Class Shift & Host Milestone */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                         <div>
                           <span className="font-space font-bold uppercase text-xs text-[#625875]">Date</span>
                           <div className="font-syne font-bold text-sm text-[#281b3c] mt-0.5">03.12.26</div>
                         </div>
-                        <div className="text-right">
+                        <div className="sm:text-center">
+                          <span className="font-space font-bold uppercase text-xs text-[#625875]">Class Shift (3rd Dec)</span>
+                          <div className="font-syne font-bold text-sm text-[#281b3c] mt-0.5">
+                            {formData.classShift || "Not selected"}
+                          </div>
+                        </div>
+                        <div className="sm:text-right">
                           <span className="font-space font-bold uppercase text-xs text-[#625875]">Venue</span>
                           <div className="font-syne font-bold text-sm text-[#6d28d9] mt-0.5">E-113, ITER SOA</div>
                         </div>
@@ -1842,7 +2267,12 @@ export default function IdeathonRegistration() {
 
                   {/* Submit Action */}
                   <div className="flex items-center justify-between pt-2 gap-3">
-                    <button type="button" onClick={goToPrevStep} className="stitch-btn-secondary w-1/3">
+                    <button
+                      type="button"
+                      disabled={isSubmitting}
+                      onClick={goToPrevStep}
+                      className="stitch-btn-secondary w-1/3"
+                    >
                       <ArrowLeft className="w-[17px] h-[17px]" strokeWidth={1.75} />
                       <span>Back</span>
                     </button>
@@ -1885,13 +2315,25 @@ export default function IdeathonRegistration() {
                   </p>
 
                   {/* Pass Badge Identifier */}
-                  <div className="w-full max-w-md my-4 p-4 rounded-2xl bg-[#faf7ff] border border-[#d9c8f3] flex flex-col items-center shadow-inner">
-                    <span className="text-xs font-space font-bold uppercase tracking-wider text-[#625875]">
-                      Applicant Pass ID
-                    </span>
-                    <span className="text-lg font-space font-extrabold text-[#6d28d9] tracking-wider mt-0.5">
-                      {referenceId}
-                    </span>
+                  <div className="w-full max-w-md my-4 p-4 rounded-2xl bg-[#faf7ff] border border-[#d9c8f3] flex flex-col items-center shadow-inner gap-2">
+                    <div className="flex flex-col items-center">
+                      <span className="text-xs font-space font-bold uppercase tracking-wider text-[#625875]">
+                        Applicant Pass ID
+                      </span>
+                      <span className="text-lg font-space font-extrabold text-[#6d28d9] tracking-wider mt-0.5">
+                        {referenceId}
+                      </span>
+                    </div>
+                    {formData.classShift && (
+                      <div className="pt-2 border-t border-[#d9c8f3]/80 w-full flex flex-col items-center">
+                        <span className="text-[11px] font-space font-bold uppercase tracking-wider text-[#625875]">
+                          Class Shift (3rd Dec)
+                        </span>
+                        <span className="text-xs font-space font-bold text-[#281b3c] mt-0.5">
+                          {formData.classShift}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex flex-col sm:flex-row gap-2.5 w-full max-w-md mt-2">
@@ -1899,6 +2341,10 @@ export default function IdeathonRegistration() {
                       type="button"
                       onClick={() => {
                         setSubmissionSuccess(false);
+                        setFormData(INITIAL_FORM_DATA);
+                        setValidatedSteps(INITIAL_VALIDATED_STEPS);
+                        setCurrentStep(1);
+                        setReferenceId("");
                         switchTab("overview");
                       }}
                       className="stitch-btn-secondary flex-1"
