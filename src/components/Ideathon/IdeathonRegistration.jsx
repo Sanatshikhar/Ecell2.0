@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
-import PocketBase from "pocketbase";
-import { animate, motion, useInView, useReducedMotion } from "framer-motion";
+import { AnimatePresence, LayoutGroup, animate, motion, useInView, useReducedMotion } from "framer-motion";
 import {
   AlertCircle,
   ArrowLeft,
@@ -47,11 +46,12 @@ import {
   Wallet,
   X
 } from "lucide-react";
-import defaultPb from "../../lib/pocketbase";
+import { executeWithFailover } from "../../lib/pocketbase";
 import "./IdeathonRegistration.css";
 
 const COLLECTION_NAME = process.env.REACT_APP_IDEATHON_COLLECTION || "ideathon_registrations";
 const DRAFT_STORAGE_KEY = "ecell_ideathon_draft_v1";
+const PENDING_SYNC_STORAGE_KEY = "ecell_ideathon_pending_sync_v1";
 const EASE_OUT_EXPO = [0.22, 1, 0.36, 1];
 const ECELL_GLOW_COLORS = [
   "#6d28d9",
@@ -303,54 +303,198 @@ const StatsCounter = ({
 };
 
 /**
- * Hand-ported from Vengeance UI GlassDock (MIT); white/lavender glass, no MorphSVGPlugin, labels preserved.
+ * Hand-ported from Vengeance UI GlassDock (MIT) with floating pill glass styling,
+ * animated layoutId pill, spring tap + ripple, desktop hover elevation, and stationary page sync.
  */
-const GlassDock = ({ items, activeId, onSelect }) => {
+const GlassDock = React.memo(({ items, activeId, onSelect }) => {
   const reducedMotion = useReducedMotion();
   const [hoveredId, setHoveredId] = useState(null);
+  const [canHover, setCanHover] = useState(false);
+  const [ripples, setRipples] = useState([]);
+  const rippleCounterRef = useRef(0);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const update = () => setCanHover(Boolean(mq.matches));
+    update();
+    if (typeof mq.addEventListener === "function") {
+      mq.addEventListener("change", update);
+      return () => mq.removeEventListener("change", update);
+    }
+    return undefined;
+  }, []);
+
+  const spawnRipple = (itemId, clientX, clientY, targetEl) => {
+    if (reducedMotion || !targetEl) return;
+    const rect = targetEl.getBoundingClientRect();
+    const x = clientX ? clientX - rect.left : rect.width / 2;
+    const y = clientY ? clientY - rect.top : rect.height / 2;
+    rippleCounterRef.current += 1;
+    const id = rippleCounterRef.current;
+    setRipples((prev) => [...prev.slice(-4), { id, itemId, x, y }]);
+  };
+
+  const triggerHaptic = () => {
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      try {
+        navigator.vibrate(10);
+      } catch (err) {
+        // Ignore unsupported vibration environments
+      }
+    }
+  };
 
   return (
-    <nav
-      className="stitch-bottom-nav glass-dock glass-border"
-      aria-label="Ideathon Navigation"
-    >
-      <div
-        className="stitch-container stitch-bottom-nav-inner"
-        onMouseLeave={() => setHoveredId(null)}
+    <div className="stitch-bottom-dock-wrap">
+      <nav
+        className="stitch-bottom-nav glass-dock glass-border"
+        aria-label="Ideathon Navigation"
       >
-        {items.map((item) => {
-          const Icon = item.icon;
-          const isActive = activeId === item.id;
-          const isHovered = hoveredId === item.id;
-          const magnified = !reducedMotion && (isActive || isHovered);
+        <LayoutGroup id="ideathon-glass-dock">
+          <div
+            className="stitch-bottom-nav-inner"
+            onMouseLeave={() => setHoveredId(null)}
+          >
+            {items.map((item, idx) => {
+              const Icon = item.icon;
+              const isActive = activeId === item.id;
+              const isHovered = canHover && hoveredId === item.id;
+              const itemRipples = ripples.filter((r) => r.itemId === item.id);
 
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onSelect(item.id)}
-              onMouseEnter={() => setHoveredId(item.id)}
-              onFocus={() => setHoveredId(item.id)}
-              onBlur={() => setHoveredId((prev) => (prev === item.id ? null : prev))}
-              aria-label={item.title}
-              aria-current={isActive ? "page" : undefined}
-              className={cn("glass-dock-item", isActive ? "is-active" : "")}
-            >
-              <motion.span
-                className="inline-flex items-center justify-center"
-                animate={reducedMotion ? undefined : { scale: magnified ? 1.15 : 1 }}
-                transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-              >
-                <Icon className="w-5 h-5" strokeWidth={1.75} />
-              </motion.span>
-              <span className="font-space text-xs leading-tight">{item.title}</span>
-            </button>
-          );
-        })}
-      </div>
-    </nav>
+              return (
+                <React.Fragment key={item.id}>
+                  {idx > 0 && <span className="glass-dock-divider" aria-hidden="true" />}
+                  <motion.button
+                    type="button"
+                    onPointerDown={(e) => {
+                      spawnRipple(item.id, e.clientX, e.clientY, e.currentTarget);
+                    }}
+                    onClick={(e) => {
+                      if (e.detail === 0) {
+                        spawnRipple(item.id, 0, 0, e.currentTarget);
+                      }
+                      triggerHaptic();
+                      onSelect(item.id);
+                    }}
+                    onMouseEnter={() => {
+                      if (canHover) setHoveredId(item.id);
+                    }}
+                    onFocus={() => {
+                      if (canHover) setHoveredId(item.id);
+                    }}
+                    onBlur={() => setHoveredId((prev) => (prev === item.id ? null : prev))}
+                    whileHover={
+                      canHover && !reducedMotion
+                        ? {
+                            y: -3,
+                            transition: { duration: 0.2, ease: EASE_OUT_EXPO }
+                          }
+                        : undefined
+                    }
+                    whileTap={
+                      reducedMotion
+                        ? undefined
+                        : {
+                            scale: 0.88,
+                            transition: {
+                              type: "spring",
+                              duration: 0.22,
+                              bounce: 0.35
+                            }
+                          }
+                    }
+                    transition={
+                      reducedMotion
+                        ? { duration: 0 }
+                        : { type: "spring", duration: 0.22, bounce: 0.25 }
+                    }
+                    aria-label={item.title}
+                    aria-current={isActive ? "page" : undefined}
+                    className={cn("glass-dock-item", isActive ? "is-active" : "")}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="ideathon-dock-active-pill"
+                        aria-hidden="true"
+                        className="glass-dock-pill"
+                        transition={
+                          reducedMotion
+                            ? { duration: 0 }
+                            : { type: "spring", duration: 0.4, bounce: 0.18 }
+                        }
+                      />
+                    )}
+
+                    {itemRipples.map((rp) => (
+                      <motion.span
+                        key={rp.id}
+                        aria-hidden="true"
+                        className="glass-dock-ripple"
+                        style={{ left: rp.x, top: rp.y }}
+                        initial={{ scale: 0, opacity: 0.42 }}
+                        animate={{ scale: 2.8, opacity: 0 }}
+                        transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+                        onAnimationComplete={() => {
+                          setRipples((prev) => prev.filter((itemR) => itemR.id !== rp.id));
+                        }}
+                      />
+                    ))}
+
+                    <motion.span
+                      className="relative z-[2] inline-flex items-center justify-center"
+                      initial={false}
+                      animate={
+                        reducedMotion
+                          ? undefined
+                          : { scale: isHovered ? 1.06 : 1 }
+                      }
+                      transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+                    >
+                      <motion.span
+                        className="inline-flex items-center justify-center"
+                        initial={false}
+                        animate={
+                          reducedMotion
+                            ? undefined
+                            : isActive
+                              ? { scale: [1, 1.12, 1] }
+                              : { scale: 1 }
+                        }
+                        transition={{ duration: 0.4, ease: EASE_OUT_EXPO }}
+                      >
+                        <Icon className="w-[20px] h-[20px]" strokeWidth={isActive ? 2 : 1.75} />
+                      </motion.span>
+                    </motion.span>
+
+                    <span className="relative z-[2] font-space text-[11px] sm:text-xs leading-tight tracking-tight">
+                      {item.title}
+                    </span>
+
+                    {isActive && (
+                      <span className="glass-dock-bar-wrap" aria-hidden="true">
+                        <motion.span
+                          layoutId="ideathon-dock-active-bar"
+                          className="glass-dock-bar"
+                          transition={
+                            reducedMotion
+                              ? { duration: 0 }
+                              : { type: "spring", duration: 0.4, bounce: 0.18 }
+                          }
+                        />
+                      </span>
+                    )}
+                  </motion.button>
+                </React.Fragment>
+              );
+            })}
+          </div>
+        </LayoutGroup>
+      </nav>
+    </div>
   );
-};
+});
+GlassDock.displayName = "GlassDock";
 
 const DOCK_TABS = [
   { id: "overview", title: "Overview", icon: Compass },
@@ -366,9 +510,75 @@ const EVENT_STATS = [
   { label: "Max Team Size", value: 4 }
 ];
 
-const pb = (process.env.REACT_APP_DB_URL && process.env.REACT_APP_DB_URL.trim())
-  ? new PocketBase(process.env.REACT_APP_DB_URL.trim())
-  : defaultPb;
+const syncRegistrationPayload = async (submissionPayload) => {
+  try {
+    await executeWithFailover((client, { signal }) =>
+      client.collection(COLLECTION_NAME).create(submissionPayload, {
+        requestKey: submissionPayload.referenceId,
+        signal
+      })
+    );
+    return { synced: true, target: COLLECTION_NAME };
+  } catch (pbErr) {
+    console.warn("PocketBase primary collection create failed across pool, trying fallback:", pbErr);
+    const fallbackData = {
+      name: submissionPayload.fullName,
+      email: submissionPayload.email,
+      phone: submissionPayload.phone,
+      college: submissionPayload.college,
+      branch: submissionPayload.branch,
+      team: submissionPayload.domain || "Ideathon",
+      comments: `[Ideathon Ref: ${submissionPayload.referenceId}] Team: ${submissionPayload.teamName || "Solo"}, Title: ${submissionPayload.ideaTitle}`
+    };
+    await executeWithFailover((client, { signal }) =>
+      client.collection("registrations").create(fallbackData, {
+        requestKey: `${submissionPayload.referenceId}_fallback`,
+        signal
+      })
+    );
+    return { synced: true, target: "registrations" };
+  }
+};
+
+const queuePendingSync = (submissionPayload) => {
+  try {
+    const raw = localStorage.getItem(PENDING_SYNC_STORAGE_KEY);
+    const existing = raw ? JSON.parse(raw) : [];
+    const list = Array.isArray(existing) ? existing : [];
+    if (!list.some((item) => item && item.referenceId === submissionPayload.referenceId)) {
+      list.push(submissionPayload);
+      localStorage.setItem(PENDING_SYNC_STORAGE_KEY, JSON.stringify(list));
+    }
+  } catch (err) {
+    // Ignore storage quota errors
+  }
+};
+
+const flushPendingSyncQueue = async () => {
+  try {
+    const raw = localStorage.getItem(PENDING_SYNC_STORAGE_KEY);
+    if (!raw) return;
+    const list = JSON.parse(raw);
+    if (!Array.isArray(list) || list.length === 0) return;
+
+    const remaining = [];
+    for (const payload of list) {
+      try {
+        await syncRegistrationPayload(payload);
+      } catch (err) {
+        remaining.push(payload);
+      }
+    }
+
+    if (remaining.length > 0) {
+      localStorage.setItem(PENDING_SYNC_STORAGE_KEY, JSON.stringify(remaining));
+    } else {
+      localStorage.removeItem(PENDING_SYNC_STORAGE_KEY);
+    }
+  } catch (err) {
+    // Ignore parse/storage errors
+  }
+};
 
 const BRANCH_OPTIONS = [
   "Computer Science and Engineering (CSE)",
@@ -631,6 +841,7 @@ const loadDraftFromStorage = () => {
 
 export default function IdeathonRegistration() {
   const savedDraft = React.useMemo(() => loadDraftFromStorage(), []);
+  const reducedMotion = useReducedMotion();
 
   const [activeTab, setActiveTab] = useState("overview"); // "overview" | "registration" | "tracks" | "schedule"
   const [currentStep, setCurrentStep] = useState(savedDraft ? savedDraft.currentStep : 1);
@@ -640,7 +851,9 @@ export default function IdeathonRegistration() {
   const [referenceId, setReferenceId] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [bannerLoaded, setBannerLoaded] = useState(false);
+  const [revealEpoch, setRevealEpoch] = useState(0);
   const bannerImgRef = useRef(null);
+  const mainRef = useRef(null);
   const heroPlayedRef = useRef(false);
   const statsPlayedRef = useRef(false);
 
@@ -658,10 +871,21 @@ export default function IdeathonRegistration() {
     };
   }, []);
 
-  // Consistent scroll-to-top on every tab switch, step change, and submission success
+  // Retry any offline/spike-queued submissions when connectivity returns
+  useEffect(() => {
+    flushPendingSyncQueue();
+    const handleOnline = () => {
+      flushPendingSyncQueue();
+    };
+    window.addEventListener("online", handleOnline);
+    return () => window.removeEventListener("online", handleOnline);
+  }, []);
+
+  // Scroll to top when stepping within registration or showing confirmation;
+  // tab-switch scroll runs in AnimatePresence onExitComplete so the exiting view fades smoothly first.
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
-  }, [activeTab, currentStep, submissionSuccess]);
+  }, [currentStep, submissionSuccess]);
 
   useEffect(() => {
     if (
@@ -691,35 +915,53 @@ export default function IdeathonRegistration() {
     }
   }, [formData, validatedSteps, currentStep, submissionSuccess]);
 
-  // Scroll reveal observer for cards with 60ms stagger
+  // Scroll reveal observer for cards with 60ms stagger (synced with AnimatePresence tab mounts)
   useEffect(() => {
-    const elements = Array.from(document.querySelectorAll(".ideathon-stitch-root [data-reveal]"));
-    if (elements.length === 0) return;
+    const observeReveals = () => {
+      const elements = Array.from(document.querySelectorAll(".ideathon-stitch-root [data-reveal]"));
+      if (elements.length === 0) return null;
 
-    if (typeof window === "undefined" || !("IntersectionObserver" in window)) {
-      elements.forEach((el) => el.classList.add("is-visible"));
-      return;
+      if (typeof window === "undefined" || !("IntersectionObserver" in window)) {
+        elements.forEach((el) => el.classList.add("is-visible"));
+        return null;
+      }
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-visible");
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.08, rootMargin: "0px 0px -20px 0px" }
+      );
+
+      elements.forEach((el) => {
+        if (!el.classList.contains("is-visible")) {
+          observer.observe(el);
+        }
+      });
+
+      return observer;
+    };
+
+    let io = observeReveals();
+    let mo = null;
+    if (mainRef.current && typeof MutationObserver !== "undefined") {
+      mo = new MutationObserver(() => {
+        if (io) io.disconnect();
+        io = observeReveals();
+      });
+      mo.observe(mainRef.current, { childList: true });
     }
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.08, rootMargin: "0px 0px -20px 0px" }
-    );
-
-    elements.forEach((el) => {
-      el.classList.remove("is-visible");
-      observer.observe(el);
-    });
-
-    return () => observer.disconnect();
-  }, [activeTab, currentStep]);
+    return () => {
+      if (io) io.disconnect();
+      if (mo) mo.disconnect();
+    };
+  }, [activeTab, currentStep, revealEpoch]);
 
   const isStepComplete = (step) => {
     return Boolean(validatedSteps[step]) && Object.keys(getStepErrors(step, formData)).length === 0;
@@ -838,13 +1080,15 @@ export default function IdeathonRegistration() {
     setCurrentStep(prevStep);
   };
 
-  const switchTab = (tab) => {
-    if (activeTab === "overview" && tab !== "overview") {
-      heroPlayedRef.current = true;
-    }
+  const switchTab = useCallback((tab) => {
+    setActiveTab((prev) => {
+      if (prev === "overview" && tab !== "overview") {
+        heroPlayedRef.current = true;
+      }
+      return tab;
+    });
     setErrors({});
-    setActiveTab(tab);
-  };
+  }, []);
 
   const handleChooseTrackFromTab = (trackTitle) => {
     heroPlayedRef.current = true;
@@ -893,23 +1137,10 @@ export default function IdeathonRegistration() {
 
     try {
       try {
-        await pb.collection(COLLECTION_NAME).create(submissionPayload);
-      } catch (pbErr) {
-        console.warn("PocketBase primary collection create error, attempting fallback:", pbErr);
-        try {
-          const fallbackData = {
-            name: formData.fullName.trim(),
-            email: formData.email.trim(),
-            phone: formData.phone.trim(),
-            college: formData.college.trim(),
-            branch: formData.branch,
-            team: formData.domain || "Ideathon",
-            comments: `[Ideathon Ref: ${generatedRef}] Team: ${formData.teamName || "Solo"}, Title: ${formData.ideaTitle}`
-          };
-          await pb.collection("registrations").create(fallbackData);
-        } catch (innerErr) {
-          console.warn("Fallback collection also not reachable:", innerErr);
-        }
+        await syncRegistrationPayload(submissionPayload);
+      } catch (syncErr) {
+        console.warn("All PocketBase endpoints failed; queued submission for background sync:", syncErr);
+        queuePendingSync(submissionPayload);
       }
 
       // Local storage backup
@@ -933,9 +1164,9 @@ export default function IdeathonRegistration() {
     }
   };
 
-  const startRegistrationFromOverview = () => {
+  const startRegistrationFromOverview = useCallback(() => {
     switchTab("registration");
-  };
+  }, [switchTab]);
 
   const canJumpToStep = (targetStep) => {
     if (targetStep === currentStep) return false;
@@ -953,6 +1184,19 @@ export default function IdeathonRegistration() {
   const selectedTechTokens = formData.technologies
     ? formData.technologies.split(",").map((s) => s.trim()).filter(Boolean)
     : [];
+
+  const tabTransitionProps = {
+    initial: reducedMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 },
+    animate: {
+      opacity: 1,
+      y: 0,
+      transition: reducedMotion ? { duration: 0 } : { duration: 0.21, ease: EASE_OUT_EXPO }
+    },
+    exit: {
+      opacity: 0,
+      transition: reducedMotion ? { duration: 0 } : { duration: 0.11, ease: "easeOut" }
+    }
+  };
 
   return (
     <div className="ideathon-stitch-root">
@@ -1028,26 +1272,48 @@ export default function IdeathonRegistration() {
       </header>
 
       {/* Main Content Area */}
-      <main className="stitch-container stitch-main">
-        {/* VIEW 1: OVERVIEW & LANDING */}
-        {activeTab === "overview" && (
-          <div key="tab-overview" className="anim-tab-panel flex flex-col gap-6">
+      <main ref={mainRef} className="stitch-container stitch-main">
+        <AnimatePresence
+          mode="wait"
+          initial={false}
+          onExitComplete={() => {
+            window.scrollTo({ top: 0, behavior: "auto" });
+            setRevealEpoch((n) => n + 1);
+          }}
+        >
+          {/* VIEW 1: OVERVIEW & LANDING */}
+          {activeTab === "overview" && (
+            <motion.div
+              key="tab-overview"
+              {...tabTransitionProps}
+              className="flex flex-col gap-6"
+            >
             {/* Banner Section */}
             <section className="w-full pt-1 anim-hero-banner">
               <div className="stitch-banner-frame w-full overflow-hidden rounded-3xl border border-[#d9c8f3]/80 shadow-[0_8px_24px_rgba(109,40,217,0.08)] relative">
-                <img
-                  ref={bannerImgRef}
-                  src={process.env.PUBLIC_URL + "/banner.png"}
-                  alt="Innovation and Entrepreneurship Cell Ideathon Banner"
-                  onLoad={() => setBannerLoaded(true)}
-                  onError={(e) => {
-                    e.target.onerror = null;
-                    e.target.src = "/banner.png";
-                    setBannerLoaded(true);
-                  }}
-                  className={`w-full h-full object-cover block transition-opacity duration-300 ${bannerLoaded ? "opacity-100" : "opacity-0"
-                    }`}
-                />
+                <picture>
+                  <source
+                    srcSet={process.env.PUBLIC_URL + "/banner.webp"}
+                    type="image/webp"
+                  />
+                  <img
+                    ref={bannerImgRef}
+                    src={process.env.PUBLIC_URL + "/banner.png"}
+                    alt="Innovation and Entrepreneurship Cell Ideathon Banner"
+                    width={1983}
+                    height={793}
+                    decoding="async"
+                    fetchPriority="high"
+                    onLoad={() => setBannerLoaded(true)}
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = "/banner.png";
+                      setBannerLoaded(true);
+                    }}
+                    className={`w-full h-full object-cover block transition-opacity duration-300 ${bannerLoaded ? "opacity-100" : "opacity-0"
+                      }`}
+                  />
+                </picture>
               </div>
             </section>
 
@@ -1309,12 +1575,16 @@ export default function IdeathonRegistration() {
             </div>
 
             <div className="h-4 shrink-0" aria-hidden="true" />
-          </div>
-        )}
+            </motion.div>
+          )}
 
-        {/* VIEW 2: MULTI-STEP REGISTRATION FORM */}
-        {activeTab === "registration" && (
-          <div key="tab-registration" className="anim-tab-panel flex flex-col gap-5 w-full">
+          {/* VIEW 2: MULTI-STEP REGISTRATION FORM */}
+          {activeTab === "registration" && (
+            <motion.div
+              key="tab-registration"
+              {...tabTransitionProps}
+              className="flex flex-col gap-5 w-full"
+            >
             {/* Step Progress Milestone Indicator + Animated Progress Bar */}
             {!submissionSuccess && (
               <div className="stitch-card p-4 flex flex-col gap-3">
@@ -2433,12 +2703,16 @@ export default function IdeathonRegistration() {
             )}
 
             <div className="h-4 shrink-0" aria-hidden="true" />
-          </div>
-        )}
+            </motion.div>
+          )}
 
-        {/* VIEW 3: TRACKS EXPLORER */}
-        {activeTab === "tracks" && (
-          <div key="tab-tracks" className="anim-tab-panel flex flex-col gap-4">
+          {/* VIEW 3: TRACKS EXPLORER */}
+          {activeTab === "tracks" && (
+            <motion.div
+              key="tab-tracks"
+              {...tabTransitionProps}
+              className="flex flex-col gap-4"
+            >
             <div className="mb-1">
               <span className="font-space text-[#6d28d9] uppercase tracking-widest font-bold text-xs">
                 Problem Domains
@@ -2482,12 +2756,16 @@ export default function IdeathonRegistration() {
             </div>
 
             <div className="h-4 shrink-0" aria-hidden="true" />
-          </div>
-        )}
+            </motion.div>
+          )}
 
-        {/* VIEW 4: SCHEDULE / TIMELINE */}
-        {activeTab === "schedule" && (
-          <div key="tab-schedule" className="anim-tab-panel flex flex-col gap-4">
+          {/* VIEW 4: SCHEDULE / TIMELINE */}
+          {activeTab === "schedule" && (
+            <motion.div
+              key="tab-schedule"
+              {...tabTransitionProps}
+              className="flex flex-col gap-4"
+            >
             <div className="mb-1">
               <span className="font-space text-[#6d28d9] uppercase tracking-widest font-bold text-xs">
                 Run of Show • 03.12.26
@@ -2555,8 +2833,9 @@ export default function IdeathonRegistration() {
             </div>
 
             <div className="h-4 shrink-0" aria-hidden="true" />
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </main>
 
       {/* FIXED 4-TAB GLASS DOCK NAVIGATION */}
