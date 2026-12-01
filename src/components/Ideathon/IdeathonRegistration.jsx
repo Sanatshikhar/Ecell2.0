@@ -462,51 +462,83 @@ export default function IdeathonRegistration() {
                 Transform Your Ideas Into Impact
               </p>
               <p className="text-[13px] text-[#625875] leading-relaxed mt-1 max-w-sm">
-                Ideate, build, and pitch solutions that matter. A 36-hour sprint for visionary thinkers and creators.
+                Ideate, build, and pitch solutions that matter. Two-part showcase on 03.12.26 at E-113 — 5 minutes per team.
               </p>
             </section>
 
             {/* Quick Info 2x2 Grid */}
-            <section className="w-full">
+            <section className="w-full flex flex-col gap-3">
               <div className="grid grid-cols-2 gap-3">
                 <div className="stitch-card p-3.5 flex items-center gap-3">
                   <div className="w-9 h-9 rounded-xl bg-[#ede4ff] border border-[#d9c8f3]/60 flex items-center justify-center text-[#6d28d9] shrink-0">
                     <span className="material-symbols-outlined text-[19px]">calendar_today</span>
                   </div>
                   <div className="flex flex-col min-w-0">
-                    <span className="font-space text-[10px] text-[#625875] uppercase tracking-wider font-semibold">Event Date</span>
-                    <span className="font-syne text-[#281b3c] font-bold text-[13px] truncate">Coming Soon</span>
+                    <span className="font-space text-[10px] text-[#625875] uppercase tracking-wider font-semibold">Date &amp; Venue</span>
+                    <span className="font-syne text-[#281b3c] font-bold text-[13px] truncate">03.12.26 (E-113)</span>
                   </div>
                 </div>
 
                 <div className="stitch-card p-3.5 flex items-center gap-3">
                   <div className="w-9 h-9 rounded-xl bg-[#ede4ff] border border-[#d9c8f3]/60 flex items-center justify-center text-[#8b5cf6] shrink-0">
-                    <span className="material-symbols-outlined text-[19px]">hourglass_empty</span>
+                    <span className="material-symbols-outlined text-[19px]">view_agenda</span>
                   </div>
                   <div className="flex flex-col min-w-0">
-                    <span className="font-space text-[10px] text-[#625875] uppercase tracking-wider font-semibold">Deadline</span>
-                    <span className="font-syne text-[#281b3c] font-bold text-[13px] truncate">Registrations Open</span>
+                    <span className="font-space text-[10px] text-[#625875] uppercase tracking-wider font-semibold">Format</span>
+                    <span className="font-syne text-[#281b3c] font-bold text-[12.5px] leading-tight">Two parts, by class timing</span>
                   </div>
                 </div>
 
                 <div className="stitch-card p-3.5 flex items-center gap-3">
                   <div className="w-9 h-9 rounded-xl bg-[#ede4ff] border border-[#d9c8f3]/60 flex items-center justify-center text-[#6d28d9] shrink-0">
-                    <span className="material-symbols-outlined text-[19px]">location_on</span>
+                    <span className="material-symbols-outlined text-[19px]">timer</span>
                   </div>
                   <div className="flex flex-col min-w-0">
-                    <span className="font-space text-[10px] text-[#625875] uppercase tracking-wider font-semibold">Venue</span>
-                    <span className="font-syne text-[#281b3c] font-bold text-[13px] truncate">Campus Auditorium</span>
+                    <span className="font-space text-[10px] text-[#625875] uppercase tracking-wider font-semibold">Presentation Time</span>
+                    <span className="font-syne text-[#281b3c] font-bold text-[13px] truncate">5 minutes per team</span>
                   </div>
                 </div>
 
                 <div className="stitch-card p-3.5 flex items-center gap-3">
                   <div className="w-9 h-9 rounded-xl bg-[#ede4ff] border border-[#d9c8f3]/60 flex items-center justify-center text-[#8b5cf6] shrink-0">
-                    <span className="material-symbols-outlined text-[19px]">school</span>
+                    <span className="material-symbols-outlined text-[19px]">emoji_events</span>
                   </div>
                   <div className="flex flex-col min-w-0">
-                    <span className="font-space text-[10px] text-[#625875] uppercase tracking-wider font-semibold">Host Campus</span>
-                    <span className="font-syne text-[#281b3c] font-bold text-[13px] truncate">ITER, SOA</span>
+                    <span className="font-space text-[10px] text-[#625875] uppercase tracking-wider font-semibold">Results</span>
+                    <span className="font-syne text-[#281b3c] font-bold text-[12.5px] leading-tight">End of Part 2</span>
                   </div>
+                </div>
+              </div>
+
+              {/* Session Allocation & Results Callout */}
+              <div className="stitch-card p-4 flex flex-col gap-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-space text-[10px] font-bold uppercase tracking-wider text-[#6d28d9] flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[15px]">schedule</span>
+                    Session Allocation by Class Timing
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-[#ede4ff] border border-[#d9c8f3] text-[10px] font-space font-bold text-[#6d28d9]">
+                    ITER, SOA • E-113
+                  </span>
+                </div>
+                <p className="text-[12px] text-[#625875] leading-relaxed">
+                  Classes run in two sessions (<strong className="text-[#281b3c]">8:00 AM–1:00 PM</strong> and <strong className="text-[#281b3c]">1:50–6:50 PM</strong>). Students with evening classes attend <strong className="text-[#281b3c]">Part 1 (morning)</strong>; students with morning classes attend <strong className="text-[#281b3c]">Part 2 (afternoon)</strong>.
+                </p>
+                <div className="pt-2 border-t border-[#d9c8f3]/60 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <span className="text-[#625875] flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[14px] text-[#6d28d9]">campaign</span>
+                    Results declared at the end of Part 2
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab("schedule");
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="font-space font-bold text-[#6d28d9] hover:underline bg-transparent border-none cursor-pointer p-0"
+                  >
+                    View Schedule →
+                  </button>
                 </div>
               </div>
             </section>
@@ -608,7 +640,7 @@ export default function IdeathonRegistration() {
                 <span className="material-symbols-outlined text-[20px]">tips_and_updates</span>
               </div>
               <p className="text-[12px] text-[#281b3c] font-medium italic leading-snug">
-                "Code your wildest intuition. You're 36 hours away from launching something extraordinary."
+                "Pitch your boldest intuition. Five minutes on stage to turn a spark into lasting impact."
               </p>
             </div>
           </>
@@ -1475,12 +1507,12 @@ export default function IdeathonRegistration() {
                     {/* Event Dates & Host Milestone */}
                     <div className="grid grid-cols-2 gap-2 text-[11px]">
                       <div>
-                        <span className="font-space font-bold uppercase text-[9px] text-[#625875]">Timeline</span>
-                        <div className="font-syne font-bold text-[#281b3c] mt-0.5">36-Hour Sprint</div>
+                        <span className="font-space font-bold uppercase text-[9px] text-[#625875]">Date &amp; Format</span>
+                        <div className="font-syne font-bold text-[#281b3c] mt-0.5">03.12.26 • Two parts (5 min)</div>
                       </div>
                       <div className="text-right">
                         <span className="font-space font-bold uppercase text-[9px] text-[#625875]">Venue</span>
-                        <div className="font-syne font-bold text-[#6d28d9] mt-0.5">ITER, SOA Campus</div>
+                        <div className="font-syne font-bold text-[#6d28d9] mt-0.5">E-113, ITER SOA</div>
                       </div>
                     </div>
                   </div>
@@ -1652,24 +1684,45 @@ export default function IdeathonRegistration() {
           <div className="flex flex-col gap-4">
             <div className="mb-1">
               <span className="font-space text-[#6d28d9] uppercase tracking-widest font-bold text-[10px]">
-                Run of Show
+                Run of Show • 03.12.26
               </span>
               <h2 className="font-syne text-[22px] text-[#281b3c] font-bold tracking-tight">
-                Event Schedule
+                Event Schedule &amp; Format
               </h2>
               <p className="text-xs text-[#625875] mt-0.5">
-                A 36-hour continuous sprint from problem breakdown to final demo stage.
+                Date &amp; Venue: <strong className="text-[#281b3c]">03.12.26 (E-113)</strong> • Two parts, by class timing • <strong className="text-[#281b3c]">5 minutes per team</strong>
               </p>
+            </div>
+
+            {/* Format & Rules Summary */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="stitch-card p-3.5">
+                <span className="font-space text-[10px] font-bold uppercase tracking-wider text-[#625875]">Format</span>
+                <div className="font-syne font-bold text-xs text-[#281b3c] mt-0.5">Two parts, by class timing</div>
+              </div>
+              <div className="stitch-card p-3.5">
+                <span className="font-space text-[10px] font-bold uppercase tracking-wider text-[#625875]">Presentation Time</span>
+                <div className="font-syne font-bold text-xs text-[#6d28d9] mt-0.5">5 minutes per team</div>
+              </div>
             </div>
 
             <div className="stitch-card p-4 space-y-4">
               {[
-                { time: "Day 1 • 09:00 AM", title: "Check-in & Opening Keynote", desc: "Badge collection, opening statements & track briefs." },
-                { time: "Day 1 • 11:30 AM", title: "Hacking Begins", desc: "Ideation sprint, git repository setups and mentor assignment." },
-                { time: "Day 1 • 06:00 PM", title: "Mentor Checkpoint #1", desc: "Architecture review and pitch feedback with domain guides." },
-                { time: "Day 2 • 02:00 AM", title: "Midnight Coding & Gaming", desc: "Energy drinks, mini-games, and bug-busting sprints." },
-                { time: "Day 2 • 10:00 AM", title: "Mentor Checkpoint #2", desc: "UI Polish and prototype stabilization." },
-                { time: "Day 2 • 04:00 PM", title: "Final Pitch Stage", desc: "Live 3-minute pitch before the judging panel & awards." }
+                {
+                  time: "03.12.26 • Part 1 (Morning)",
+                  title: "Morning Session — Venue: E-113",
+                  desc: "For students with evening classes (1:50–6:50 PM). Team check-in and 5-minute presentations per team."
+                },
+                {
+                  time: "03.12.26 • Part 2 (Afternoon)",
+                  title: "Afternoon Session — Venue: E-113",
+                  desc: "For students with morning classes (8:00 AM–1:00 PM). Team check-in and 5-minute presentations per team."
+                },
+                {
+                  time: "End of Part 2",
+                  title: "Results Declaration",
+                  desc: "Results declared at the end of Part 2 at E-113 following all team evaluations."
+                }
               ].map((item, idx) => (
                 <div key={idx} className="flex items-start gap-3 pb-3 border-b border-[#d9c8f3]/50 last:border-none last:pb-0">
                   <div className="w-2.5 h-2.5 rounded-full bg-[#6d28d9] mt-1 shrink-0" />
@@ -1678,10 +1731,17 @@ export default function IdeathonRegistration() {
                       {item.time}
                     </span>
                     <h4 className="font-syne font-bold text-xs text-[#281b3c] mt-0.5">{item.title}</h4>
-                    <p className="text-[11px] text-[#625875] mt-0.5">{item.desc}</p>
+                    <p className="text-[11px] text-[#625875] mt-0.5 leading-relaxed">{item.desc}</p>
                   </div>
                 </div>
               ))}
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-white/85 border border-[#d9c8f3] flex items-start gap-2.5 shadow-sm">
+              <span className="material-symbols-outlined text-[18px] text-[#6d28d9] shrink-0 mt-0.5">info</span>
+              <p className="text-[11.5px] text-[#625875] leading-relaxed">
+                Classes run in two sessions (<strong className="text-[#281b3c]">8:00 AM–1:00 PM</strong> and <strong className="text-[#281b3c]">1:50–6:50 PM</strong>). Attend the part outside your class hours so you don't miss classes.
+              </p>
             </div>
           </div>
         )}
