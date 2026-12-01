@@ -1,6 +1,5 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
-import PocketBase from "pocketbase";
 import { AnimatePresence, LayoutGroup, animate, motion, useInView, useReducedMotion } from "framer-motion";
 import {
   AlertCircle,
@@ -47,11 +46,12 @@ import {
   Wallet,
   X
 } from "lucide-react";
-import defaultPb from "../../lib/pocketbase";
+import { executeWithFailover } from "../../lib/pocketbase";
 import "./IdeathonRegistration.css";
 
 const COLLECTION_NAME = process.env.REACT_APP_IDEATHON_COLLECTION || "ideathon_registrations";
 const DRAFT_STORAGE_KEY = "ecell_ideathon_draft_v1";
+const PENDING_SYNC_STORAGE_KEY = "ecell_ideathon_pending_sync_v1";
 const EASE_OUT_EXPO = [0.22, 1, 0.36, 1];
 const ECELL_GLOW_COLORS = [
   "#6d28d9",
@@ -306,7 +306,7 @@ const StatsCounter = ({
  * Hand-ported from Vengeance UI GlassDock (MIT) with floating pill glass styling,
  * animated layoutId pill, spring tap + ripple, desktop hover elevation, and stationary page sync.
  */
-const GlassDock = ({ items, activeId, onSelect }) => {
+const GlassDock = React.memo(({ items, activeId, onSelect }) => {
   const reducedMotion = useReducedMotion();
   const [hoveredId, setHoveredId] = useState(null);
   const [canHover, setCanHover] = useState(false);
@@ -493,7 +493,8 @@ const GlassDock = ({ items, activeId, onSelect }) => {
       </nav>
     </div>
   );
-};
+});
+GlassDock.displayName = "GlassDock";
 
 const DOCK_TABS = [
   { id: "overview", title: "Overview", icon: Compass },
@@ -509,9 +510,75 @@ const EVENT_STATS = [
   { label: "Max Team Size", value: 4 }
 ];
 
-const pb = (process.env.REACT_APP_DB_URL && process.env.REACT_APP_DB_URL.trim())
-  ? new PocketBase(process.env.REACT_APP_DB_URL.trim())
-  : defaultPb;
+const syncRegistrationPayload = async (submissionPayload) => {
+  try {
+    await executeWithFailover((client, { signal }) =>
+      client.collection(COLLECTION_NAME).create(submissionPayload, {
+        requestKey: submissionPayload.referenceId,
+        signal
+      })
+    );
+    return { synced: true, target: COLLECTION_NAME };
+  } catch (pbErr) {
+    console.warn("PocketBase primary collection create failed across pool, trying fallback:", pbErr);
+    const fallbackData = {
+      name: submissionPayload.fullName,
+      email: submissionPayload.email,
+      phone: submissionPayload.phone,
+      college: submissionPayload.college,
+      branch: submissionPayload.branch,
+      team: submissionPayload.domain || "Ideathon",
+      comments: `[Ideathon Ref: ${submissionPayload.referenceId}] Team: ${submissionPayload.teamName || "Solo"}, Title: ${submissionPayload.ideaTitle}`
+    };
+    await executeWithFailover((client, { signal }) =>
+      client.collection("registrations").create(fallbackData, {
+        requestKey: `${submissionPayload.referenceId}_fallback`,
+        signal
+      })
+    );
+    return { synced: true, target: "registrations" };
+  }
+};
+
+const queuePendingSync = (submissionPayload) => {
+  try {
+    const raw = localStorage.getItem(PENDING_SYNC_STORAGE_KEY);
+    const existing = raw ? JSON.parse(raw) : [];
+    const list = Array.isArray(existing) ? existing : [];
+    if (!list.some((item) => item && item.referenceId === submissionPayload.referenceId)) {
+      list.push(submissionPayload);
+      localStorage.setItem(PENDING_SYNC_STORAGE_KEY, JSON.stringify(list));
+    }
+  } catch (err) {
+    // Ignore storage quota errors
+  }
+};
+
+const flushPendingSyncQueue = async () => {
+  try {
+    const raw = localStorage.getItem(PENDING_SYNC_STORAGE_KEY);
+    if (!raw) return;
+    const list = JSON.parse(raw);
+    if (!Array.isArray(list) || list.length === 0) return;
+
+    const remaining = [];
+    for (const payload of list) {
+      try {
+        await syncRegistrationPayload(payload);
+      } catch (err) {
+        remaining.push(payload);
+      }
+    }
+
+    if (remaining.length > 0) {
+      localStorage.setItem(PENDING_SYNC_STORAGE_KEY, JSON.stringify(remaining));
+    } else {
+      localStorage.removeItem(PENDING_SYNC_STORAGE_KEY);
+    }
+  } catch (err) {
+    // Ignore parse/storage errors
+  }
+};
 
 const BRANCH_OPTIONS = [
   "Computer Science and Engineering (CSE)",
@@ -804,6 +871,16 @@ export default function IdeathonRegistration() {
     };
   }, []);
 
+  // Retry any offline/spike-queued submissions when connectivity returns
+  useEffect(() => {
+    flushPendingSyncQueue();
+    const handleOnline = () => {
+      flushPendingSyncQueue();
+    };
+    window.addEventListener("online", handleOnline);
+    return () => window.removeEventListener("online", handleOnline);
+  }, []);
+
   // Scroll to top when stepping within registration or showing confirmation;
   // tab-switch scroll runs in AnimatePresence onExitComplete so the exiting view fades smoothly first.
   useEffect(() => {
@@ -1003,13 +1080,15 @@ export default function IdeathonRegistration() {
     setCurrentStep(prevStep);
   };
 
-  const switchTab = (tab) => {
-    if (activeTab === "overview" && tab !== "overview") {
-      heroPlayedRef.current = true;
-    }
+  const switchTab = useCallback((tab) => {
+    setActiveTab((prev) => {
+      if (prev === "overview" && tab !== "overview") {
+        heroPlayedRef.current = true;
+      }
+      return tab;
+    });
     setErrors({});
-    setActiveTab(tab);
-  };
+  }, []);
 
   const handleChooseTrackFromTab = (trackTitle) => {
     heroPlayedRef.current = true;
@@ -1058,23 +1137,10 @@ export default function IdeathonRegistration() {
 
     try {
       try {
-        await pb.collection(COLLECTION_NAME).create(submissionPayload);
-      } catch (pbErr) {
-        console.warn("PocketBase primary collection create error, attempting fallback:", pbErr);
-        try {
-          const fallbackData = {
-            name: formData.fullName.trim(),
-            email: formData.email.trim(),
-            phone: formData.phone.trim(),
-            college: formData.college.trim(),
-            branch: formData.branch,
-            team: formData.domain || "Ideathon",
-            comments: `[Ideathon Ref: ${generatedRef}] Team: ${formData.teamName || "Solo"}, Title: ${formData.ideaTitle}`
-          };
-          await pb.collection("registrations").create(fallbackData);
-        } catch (innerErr) {
-          console.warn("Fallback collection also not reachable:", innerErr);
-        }
+        await syncRegistrationPayload(submissionPayload);
+      } catch (syncErr) {
+        console.warn("All PocketBase endpoints failed; queued submission for background sync:", syncErr);
+        queuePendingSync(submissionPayload);
       }
 
       // Local storage backup
@@ -1098,9 +1164,9 @@ export default function IdeathonRegistration() {
     }
   };
 
-  const startRegistrationFromOverview = () => {
+  const startRegistrationFromOverview = useCallback(() => {
     switchTab("registration");
-  };
+  }, [switchTab]);
 
   const canJumpToStep = (targetStep) => {
     if (targetStep === currentStep) return false;
@@ -1225,19 +1291,29 @@ export default function IdeathonRegistration() {
             {/* Banner Section */}
             <section className="w-full pt-1 anim-hero-banner">
               <div className="stitch-banner-frame w-full overflow-hidden rounded-3xl border border-[#d9c8f3]/80 shadow-[0_8px_24px_rgba(109,40,217,0.08)] relative">
-                <img
-                  ref={bannerImgRef}
-                  src={process.env.PUBLIC_URL + "/banner.png"}
-                  alt="Innovation and Entrepreneurship Cell Ideathon Banner"
-                  onLoad={() => setBannerLoaded(true)}
-                  onError={(e) => {
-                    e.target.onerror = null;
-                    e.target.src = "/banner.png";
-                    setBannerLoaded(true);
-                  }}
-                  className={`w-full h-full object-cover block transition-opacity duration-300 ${bannerLoaded ? "opacity-100" : "opacity-0"
-                    }`}
-                />
+                <picture>
+                  <source
+                    srcSet={process.env.PUBLIC_URL + "/banner.webp"}
+                    type="image/webp"
+                  />
+                  <img
+                    ref={bannerImgRef}
+                    src={process.env.PUBLIC_URL + "/banner.png"}
+                    alt="Innovation and Entrepreneurship Cell Ideathon Banner"
+                    width={1983}
+                    height={793}
+                    decoding="async"
+                    fetchPriority="high"
+                    onLoad={() => setBannerLoaded(true)}
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = "/banner.png";
+                      setBannerLoaded(true);
+                    }}
+                    className={`w-full h-full object-cover block transition-opacity duration-300 ${bannerLoaded ? "opacity-100" : "opacity-0"
+                      }`}
+                  />
+                </picture>
               </div>
             </section>
 

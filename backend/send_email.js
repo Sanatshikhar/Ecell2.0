@@ -3,6 +3,7 @@ const nodemailer = require('nodemailer');
 const bodyParser = require('body-parser');
 const path = require('path');
 const app = express();
+app.set('trust proxy', 1);
 const otpStore = new Map();
 
 const OTP_TTL_MS = 5 * 60 * 1000;
@@ -67,9 +68,15 @@ if (!SENDER_EMAIL || !SENDER_PASSWORD) {
 }
 
 const transporter = nodemailer.createTransport({
+  pool: true,
+  maxConnections: 5,
+  maxMessages: 100,
   host: SMTP_HOST,
   port: SMTP_PORT,
   secure: SMTP_SECURE,
+  connectionTimeout: 10000,
+  greetingTimeout: 10000,
+  socketTimeout: 15000,
   auth: {
     user: SENDER_EMAIL,
     pass: SENDER_PASSWORD,
@@ -413,6 +420,30 @@ app.post('/api/audience-poll/send-confirmation', async (req, res) => {
   }
 });
 
-app.listen(5000, () => {
-  console.log('✅ Email server running on port 5000');
+app.get('/healthz', (req, res) => {
+  res.json({
+    status: 'ok',
+    uptimeSeconds: Math.round(process.uptime()),
+    smtpPooled: true,
+    activeOtps: otpStore.size,
+  });
 });
+
+const PORT = Number(process.env.PORT || 5000);
+const server = app.listen(PORT, () => {
+  console.log(`✅ Email server running on port ${PORT}`);
+});
+
+const gracefulShutdown = (signal) => {
+  console.log(`Received ${signal}, closing HTTP server and SMTP pool...`);
+  server.close(() => {
+    try {
+      transporter.close();
+    } catch (_) {}
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(1), 10000).unref();
+};
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));

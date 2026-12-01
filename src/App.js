@@ -1,36 +1,46 @@
 import "./App.css";
-import React from "react";
+import React, { Suspense, lazy } from "react";
 import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import Header from "./components/Header";
 import Home from "./components/Home";
-import About from "./components/About";
-import Contact from "./components/Contact";
-// import Gallery from "./components/gallery";
-import Team from "./components/Team";
-import TechTeam from "./components/TechTeam";
-import Members from "./components/Join";
-import Join from "./components/TechXperience";
-import ComingSoon from "./components/ComingSoon";
-import Dashboard from './components/Dashboard';
-import AudiencePollPage from './components/AudiencePollPage';
-import AudiencePollResultsPage from './components/AudiencePollResultsPage';
-import Verify from './components/Verify';
-import Login from './components/Login';
-import JoiningRegSheet from './components/JoiningRegSheet';
-import CancellationRefunds from './components/CancellationRefunds';
-import TermsConditions from './components/TermsConditions';
-import Shipping from './components/Shipping';
-import Privacy from './components/Privacy';
 import pb from './lib/pocketbase';
-import ScratchLabsRegistration from "./components/ScratchLabsRegistration";
-import ScratchLabsParticipantDashboard from "./components/ScratchLabsParticipantDashboard";
-import AITribunalRegistration from "./components/AITribunalRegistration";
-import ScratchLabsMarketingLinksForm from "./components/ScratchLabsMarketingLinksForm";
-import RegistrationSlider from "./components/RegistrationSlider/RegistrationSlider";
-import OrientationRegistration from "./components/OrientationRegistration/OrientationRegistration";
-import MemberIdCard from "./components/MemberIdCard";
-import Quiz from "./components/Quiz/Quiz";
-import IdeathonRegistration from "./components/Ideathon/IdeathonRegistration";
+
+const About = lazy(() => import("./components/About"));
+const Contact = lazy(() => import("./components/Contact"));
+const Team = lazy(() => import("./components/Team"));
+const TechTeam = lazy(() => import("./components/TechTeam"));
+const Members = lazy(() => import("./components/Join"));
+const Join = lazy(() => import("./components/TechXperience"));
+const ComingSoon = lazy(() => import("./components/ComingSoon"));
+const Dashboard = lazy(() => import('./components/Dashboard'));
+const AudiencePollPage = lazy(() => import('./components/AudiencePollPage'));
+const AudiencePollResultsPage = lazy(() => import('./components/AudiencePollResultsPage'));
+const Verify = lazy(() => import('./components/Verify'));
+const Login = lazy(() => import('./components/Login'));
+const JoiningRegSheet = lazy(() => import('./components/JoiningRegSheet'));
+const CancellationRefunds = lazy(() => import('./components/CancellationRefunds'));
+const TermsConditions = lazy(() => import('./components/TermsConditions'));
+const Shipping = lazy(() => import('./components/Shipping'));
+const Privacy = lazy(() => import('./components/Privacy'));
+const ScratchLabsRegistration = lazy(() => import("./components/ScratchLabsRegistration"));
+const ScratchLabsParticipantDashboard = lazy(() => import("./components/ScratchLabsParticipantDashboard"));
+const AITribunalRegistration = lazy(() => import("./components/AITribunalRegistration"));
+const ScratchLabsMarketingLinksForm = lazy(() => import("./components/ScratchLabsMarketingLinksForm"));
+const RegistrationSlider = lazy(() => import("./components/RegistrationSlider/RegistrationSlider"));
+const OrientationRegistration = lazy(() => import("./components/OrientationRegistration/OrientationRegistration"));
+const MemberIdCard = lazy(() => import("./components/MemberIdCard"));
+const Quiz = lazy(() => import("./components/Quiz/Quiz"));
+const IdeathonRegistration = lazy(() => import("./components/Ideathon/IdeathonRegistration"));
+
+const RouteFallback = () => (
+  <div
+    className="min-h-screen w-full flex items-center justify-center bg-[#f5f0ff]"
+    aria-busy="true"
+    aria-label="Loading page"
+  >
+    <div className="w-8 h-8 rounded-full border-2 border-[#d9c8f3] border-t-[#6d28d9] animate-spin" />
+  </div>
+);
 
 function AppContent() {
   const [auth, setAuth] = React.useState(pb.authStore.isValid);
@@ -81,7 +91,8 @@ function AppContent() {
   return (
     <>
       {!shouldHideHeader && <Header />}
-      <Routes>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
         <Route path="/audience-poll" element={<Navigate to="/scratchlabs/audience-poll" replace />} />
         <Route path="/workshop" element={<RegistrationSlider />} />
         <Route path="/TechTeam" element={<TechTeam />} />
@@ -118,7 +129,8 @@ function AppContent() {
         <Route path="/terms-conditions" element={<TermsConditions />} />
         <Route path="/shipping" element={<Shipping />} />
         <Route path="/privacy" element={<Privacy />} />
-      </Routes>
+        </Routes>
+      </Suspense>
 
       {showQueryBar && (
         <div className="global-query-bar" role="contentinfo" aria-label="Query contact details">

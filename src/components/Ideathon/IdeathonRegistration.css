@@ -179,7 +179,7 @@
   animation: shimmer-twinkle 4s ease-in-out infinite;
 }
 
-/* Fixed Ambient Mesh Layer (z-index: 0) */
+/* Fixed Ambient Mesh Layer (z-index: 0, isolated GPU compositor layer) */
 .ambient-decorations {
   position: fixed;
   inset: 0;
@@ -187,6 +187,8 @@
   pointer-events: none;
   z-index: 0;
   user-select: none;
+  contain: layout paint;
+  transform: translateZ(0);
 }
 
 .ambient-blob {
@@ -296,6 +298,7 @@
   border: 1px solid var(--border-light);
   border-radius: 1rem;
   box-shadow: var(--shadow-subtle);
+  contain: layout style;
   transition: transform 0.22s var(--ease-out-expo), box-shadow 0.22s var(--ease-out-expo), border-color 0.2s ease;
 }
 
@@ -326,6 +329,7 @@
   border: 1px solid #d9c8f3;
   background: rgba(255, 255, 255, 0.94);
   box-shadow: var(--shadow-subtle);
+  contain: layout style;
   transition: transform 250ms var(--ease-out-expo),
     box-shadow 250ms var(--ease-out-expo),
     border-color 250ms var(--ease-out-expo);
